@@ -13,6 +13,7 @@
 //!   blocker uninstall PASS  remove autostart (requires the parent password)
 //!   blocker status          print the local config summary
 
+mod block;
 mod client;
 mod config;
 mod lock;
@@ -70,6 +71,9 @@ fn run_agent(safe: bool, max_lock: u64) {
     let mut last_directive = Directive::default();
     let mut local_unlock_until: Option<i64> = None;
 
+    // Apply any site blocklist already in the local config at startup.
+    block::apply_sites(&cfg.blocklist.sites, safe);
+
     loop {
         if locker.panic_requested() {
             println!("panic requested — exiting main loop.");
@@ -79,8 +83,12 @@ fn run_agent(safe: bool, max_lock: u64) {
         let cli = client::ServerClient::new(&cfg.server_url, &cfg.device_id, &cfg.device_token);
         match cli.fetch_directive() {
             Ok(d) => {
-                // Apply any pushed config (new schedule / password / codes).
-                apply_config_push(&mut cfg, &d);
+                // Apply any pushed config (new schedule / password / codes /
+                // blocklist). Re-apply site blocking when it changed.
+                let sites_changed = apply_config_push(&mut cfg, &d);
+                if sites_changed {
+                    block::apply_sites(&cfg.blocklist.sites, safe);
+                }
                 last_directive = d;
             }
             Err(e) => {
@@ -111,6 +119,9 @@ fn run_agent(safe: bool, max_lock: u64) {
             local_unlock_until = None;
         }
 
+        // Enforce the app blocklist every poll (terminate matching processes).
+        block::enforce_apps(&cfg.blocklist.apps, safe);
+
         cli.heartbeat(locker.is_engaged(), cfg.config_version);
 
         // Sleep in half-second slices so the panic check stays responsive.
@@ -125,10 +136,18 @@ fn run_agent(safe: bool, max_lock: u64) {
     }
 }
 
-fn apply_config_push(cfg: &mut Config, d: &Directive) {
+/// Returns true if the site blocklist changed (caller must re-apply hosts).
+fn apply_config_push(cfg: &mut Config, d: &Directive) -> bool {
+    let mut sites_changed = false;
     if d.config_version > cfg.config_version {
         if let Some(s) = &d.schedule {
             cfg.schedule = s.clone();
+        }
+        if let Some(b) = &d.blocklist {
+            if b.sites != cfg.blocklist.sites {
+                sites_changed = true;
+            }
+            cfg.blocklist = b.clone();
         }
         if let Some(h) = &d.password_hash {
             cfg.password_hash = h.clone();
@@ -143,9 +162,13 @@ fn apply_config_push(cfg: &mut Config, d: &Directive) {
         if let Err(e) = cfg.save() {
             eprintln!("failed to save pushed config: {e}");
         } else {
-            println!("applied server config push -> version {}", cfg.config_version);
+            lock::logln(&format!(
+                "applied server config push -> version {}",
+                cfg.config_version
+            ));
         }
     }
+    sites_changed
 }
 
 fn cmd_install() {

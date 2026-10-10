@@ -24,6 +24,8 @@ pub struct Directive {
     #[serde(default)]
     pub schedule: Option<WeeklySchedule>,
     #[serde(default)]
+    pub blocklist: Option<crate::block::Blocklist>,
+    #[serde(default)]
     pub password_hash: Option<String>,
     #[serde(default)]
     pub emergency_code_hash: Option<String>,
@@ -39,6 +41,7 @@ impl Default for Directive {
             message: None,
             config_version: 0,
             schedule: None,
+            blocklist: None,
             password_hash: None,
             emergency_code_hash: None,
             poll_interval_secs: None,

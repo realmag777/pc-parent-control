@@ -32,6 +32,8 @@ features = [
   "winnt",
   "sysinfoapi",
   "minwinbase",
+  "tlhelp32",
+  "handleapi",
 ]
 
 [profile.release]

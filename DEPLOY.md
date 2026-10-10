@@ -121,7 +121,10 @@ CONTROL_URL="https://kids.example.com" ADMIN_TOKEN="<твой admin>" node src/m
 Зарегистрируй это как stdio-MCP-сервер у своего агента. Доступные тулзы:
 `get_status`, `unlock_computer(device,hours)`, `lock_computer(device)`,
 `back_to_schedule(device)`, `set_schedule(device,schedule)`, `set_message(device,message)`,
-`set_password(device,password)`, `set_emergency_code(device,code)`.
+`set_password(device,password)`, `set_emergency_code(device,code)`,
+`set_blocklist(device,sites,apps)` — точечная блокировка сайтов (hosts) и программ (по имени exe),
+независимо от стены. REST-аналог: `POST /api/v1/device/<id>/blocklist {"sites":[...],"apps":[...]}`
+(admin-токен). Реальное применение hosts требует запуска агента elevated/как служба.
 Тогда с телефона через своего агента: «разблокируй child-pc-1 на час» и т.п.
 
 ---

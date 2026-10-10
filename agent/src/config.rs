@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
+use crate::block::Blocklist;
 use crate::schedule::WeeklySchedule;
 
 pub fn sha256_hex(s: &str) -> String {
@@ -32,6 +33,9 @@ pub struct Config {
     pub emergency_code_hash: String,
     /// Weekly allowed-time schedule.
     pub schedule: WeeklySchedule,
+    /// Optional targeted blocking (sites via hosts, apps by process name).
+    #[serde(default)]
+    pub blocklist: Blocklist,
     /// Bumped by the server whenever it pushes new config; lets the agent
     /// know a change arrived.
     pub config_version: u64,
@@ -72,6 +76,7 @@ impl Config {
             // Default emergency code "000000" — MUST be changed on setup.
             emergency_code_hash: sha256_hex("000000"),
             schedule: WeeklySchedule::allow_all(),
+            blocklist: Blocklist::default(),
             config_version: 0,
         }
     }

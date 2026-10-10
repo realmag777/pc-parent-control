@@ -87,6 +87,17 @@ server.tool(
 );
 
 server.tool(
+  'set_blocklist',
+  'Set the targeted blocklist: sites (domains, redirected to 127.0.0.1 via hosts) and apps (exe names terminated on sight). Independent of the full-screen wall.',
+  {
+    device: z.string(),
+    sites: z.array(z.string()).default([]),
+    apps: z.array(z.string()).default([]),
+  },
+  async ({ device, sites, apps }) => ok(await control('POST', device, 'blocklist', { sites, apps })),
+);
+
+server.tool(
   'set_password',
   'Change the parent super-password (stored only as a hash on the device).',
   { device: z.string(), password: z.string().min(1) },

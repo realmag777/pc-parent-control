@@ -17,6 +17,12 @@
   - **MCP-сервер** (`server/src/mcp.js`) — тулзы `unlock_computer / lock_computer / back_to_schedule / set_schedule / set_message / set_password / set_emergency_code / get_status`. Нужен `npm install` (SDK).
 - **Docker**: `server/docker-compose.yml`, образ `parental-control-server:local`, контейнер `pc-blocker-server` на `:8300`, том `./data`.
 - **Петля доказана**: команда на сервер (роль облака/MCP) → агент опросил → переключился. Проверены lock / unlock(1h) / back_to_schedule и блокировка по расписанию.
+- **Блокировка сайтов/программ** (`agent/src/block.rs`, метка `site-block-v1`): сайты через hosts
+  (управляемый блок между маркерами, apex+www, `ipconfig /flushdns`); программы — перечисление
+  процессов (CreateToolhelp32Snapshot) + TerminateProcess по имени exe. Пушится `set_blocklist`
+  (сервер `blocklist`, MCP-тулза). В safe-режиме НЕ трогает hosts и НЕ убивает — только
+  `WOULD BLOCK / WOULD KILL`. Проверено вживую (youtube/tiktok + blocker.exe).
+  Примечание: предотвращение ЗАПУСКА программ — пока poll-and-kill (каждый опрос), не драйвер/IFEO.
 
 ### Как воспроизвести демо (безопасно, без реальной блокировки)
 ```
@@ -44,6 +50,7 @@ curl -s -X POST http://127.0.0.1:8300/api/v1/device/child-pc-1/clear  -H "Author
 2. **Ввод пароля/аварийного кода на самой стене** (сейчас `check_emergency` не задействован — dead_code warning). Скрытый вызов окна + проверка пароля/кода локально (офлайн-разблокировка).
 3. **Стойкость**: Windows-служба SYSTEM + watchdog, автозапуск в HKLM, политика Диспетчера задач. Ребёнок = стандартный пользователь.
 4. **HTTPS для прод**: сейчас агент HTTP-only. Варианты: системный `curl.exe` для polling, либо доустановить binutils (`as.exe`) и вернуть native-tls, либо перейти на MSVC-тулчейн. Описать в DEPLOY.md.
-5. **Блокировка сайтов/программ** через hosts-файл (опциональный доп. режим, обсуждалось).
-6. **`DEPLOY.md`**: VPS, поддомен+HTTPS, прописать IP, сборка release `.exe`, установка на ПК ребёнка.
+5. ~~Блокировка сайтов/программ~~ — ГОТОВО (safe-режим), метка `site-block-v1`. Осталось: обкатать
+   РЕАЛЬНОЕ применение hosts (нужен запуск агента elevated/служба) и, при желании, IFEO для запрета запуска.
+6. **`DEPLOY.md`**: есть (VPS, HTTPS, сборка, установка, MCP). Дополнить разделом про blocklist при надобности.
 7. Release-сборка `.exe` (сейчас только debug).

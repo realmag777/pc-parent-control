@@ -40,6 +40,7 @@ function defaultDevice(token) {
     message: null,
     config_version: 1,
     schedule: allowAll(),
+    blocklist: { sites: [], apps: [] },
     password_hash: sha256('admin'),
     emergency_code_hash: sha256('000000'),
     poll_interval_secs: 30,
@@ -116,6 +117,7 @@ function directiveFor(dev) {
     message: dev.message,
     config_version: dev.config_version,
     schedule: dev.schedule,
+    blocklist: dev.blocklist || { sites: [], apps: [] },
     password_hash: dev.password_hash,
     emergency_code_hash: dev.emergency_code_hash,
     poll_interval_secs: dev.poll_interval_secs,
@@ -131,6 +133,7 @@ function publicStatus(id, dev) {
     message: dev.message,
     config_version: dev.config_version,
     poll_interval_secs: dev.poll_interval_secs,
+    blocklist: dev.blocklist || { sites: [], apps: [] },
     last_heartbeat: dev.last_heartbeat,
   };
 }
@@ -211,6 +214,14 @@ const server = http.createServer(async (req, res) => {
         dev.message = body.message || null;
         saveState();
         return send(res, 200, publicStatus(id, dev));
+      case 'blocklist':
+        dev.blocklist = {
+          sites: Array.isArray(body.sites) ? body.sites : (dev.blocklist?.sites || []),
+          apps: Array.isArray(body.apps) ? body.apps : (dev.blocklist?.apps || []),
+        };
+        dev.config_version += 1;
+        saveState();
+        return send(res, 200, { ok: true, config_version: dev.config_version, blocklist: dev.blocklist });
       case 'password':
         dev.password_hash = sha256(body.password || '');
         dev.config_version += 1;
