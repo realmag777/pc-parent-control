@@ -1,0 +1,14 @@
+services:
+  server:
+    build: .
+    image: parental-control-server:local
+    container_name: pc-blocker-server
+    ports:
+      - "8300:8300"
+    environment:
+      - PORT=8300
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-admin-token}
+      - DATA_DIR=/app/data
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
