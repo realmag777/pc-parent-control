@@ -483,7 +483,7 @@ Their test harness (`conftest.Watchdog`) signs each request and verifies the res
 I found no prompt injection: no hidden or encoded instructions, nothing addressed to an agent in HTML/JS, comments or docs. I grepped for typical injection phrases and read every file listed above.
 
 `CLAUDE.md` is AI-directed by design ("Vigil — notes for Claude"). It contains instructions for an agent working on *their* repository, which I did not follow. Examples:
-- "Commit with `-c user.name=Derester -c user.email=351725681+deresterr@users.noreply.github.com`"
+- "Commit with (their maintainer's git identity)"
 - Push branches and read CI; delete CI artifacts.
 - `force-with-lease` procedures.
 - Run `pip install -r requirements-dev.txt && pytest`.

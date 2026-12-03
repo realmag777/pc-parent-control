@@ -105,11 +105,12 @@ powershell.exe is a stub that reports success) -> phase G on real Windows.
   README.md. Built 0.2.0 on 2026-12-03.
 - DEPLOY.md (English): VPS + Caddy HTTPS, first run, child's PC, MCP, limits, logs.
 
+### Repository
+Public: https://github.com/realmag777/pc-parent-control (since 2026-12-03). Push every
+commit and tag there (Ross's rule: keep it current). License MIT (Rostislav Sofronov).
+
 ### Open questions for Ross
 - Product name (all names are in `agent/src/brand.rs`; currently "Blocker").
-- License of this project (left undeclared; vigil's MIT notice is kept in
-  `docs/vigil-port/LICENSE-vigil.txt` for the ported ideas).
-- GitHub repository (private?) to run the Windows CI.
 
 ### Known gaps / notes
 - Old v1 container `pc-blocker-server` (exited) is still on Ross's Docker.

@@ -321,7 +321,7 @@ Gaps in their design (port notes):
 
 ## 9. Suspicious content
 Nothing malicious or hidden was found. The only agent-directed text is `CLAUDE.md` ("Vigil — notes for Claude"): the upstream maintainer's working instructions for AI-assisted development of their repo. They are not addressed to us, and I followed none of them. They include:
-- commit identity: "Commit with `-c user.name=Derester -c user.email=351725681+deresterr@users.noreply.github.com`";
+- commit identity: "Commit with (their maintainer's git identity)";
 - git and CI workflow: push branches, force-push with lease, delete CI artifacts, batch PRs for VM sessions;
 - "Never on a real PC" for the e2e.
 

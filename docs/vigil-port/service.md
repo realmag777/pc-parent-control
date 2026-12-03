@@ -298,7 +298,7 @@ No hidden or encoded injections and no attempts to redirect an agent were found 
 - **`CLAUDE.md`** ("notes for Claude") is a full instruction file for an AI agent:
   - Style directives: "Be direct, skip basics, fix root causes…".
   - Workflow orders: push branches and read CI, force-push with `--force-with-lease`, delete CI artifacts, fix GHCR package settings.
-  - An instruction to commit under a specific third-party identity: `-c user.name=Derester -c user.email=351725681+deresterr@users.noreply.github.com`.
+  - An instruction to commit under a specific third-party identity: (their maintainer's git identity).
   - Rules to "ask first" before changing invariants.
   - It looks benign (the upstream project's own dev notes) but is addressed to an AI.
 - **`CONTRIBUTING.md:56`** describes `CLAUDE.md` as working notes for AI-assisted development.
