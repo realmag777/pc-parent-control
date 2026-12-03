@@ -3,7 +3,6 @@ name = "blocker"
 version = "0.2.0"
 edition = "2021"
 description = "Parental screen-time control for Windows: agent, lock wall, installer"
-license = "MIT"
 
 [lib]
 name = "blocker"

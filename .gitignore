@@ -5,3 +5,4 @@ server/data/
 dist/
 quarantine/
 e2e/artifacts/
+out/

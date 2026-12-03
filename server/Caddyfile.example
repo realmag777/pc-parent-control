@@ -1,0 +1,4 @@
+# /etc/caddy/Caddyfile — HTTPS for the panel and the PC API (Let's Encrypt by Caddy)
+kids.example.com {
+    reverse_proxy 127.0.0.1:8300
+}

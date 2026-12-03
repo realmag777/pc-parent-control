@@ -91,17 +91,27 @@ child's hive to clear DisallowRun). Verified under Wine (hosts, DoH policies,
 DisallowRun on/off). NOT verifiable under Wine: the firewall rule (Wine's
 powershell.exe is a stub that reports success) -> phase G on real Windows.
 
-### Next: Phase G — real Windows CI, release, docs
-GitHub Actions: Linux job cross-builds the exe; Windows job runs the server, installs
-for real (`--everyone`, so the runner's own session gets the wall), screenshots the
-wall, checks verify/guardian/uninstall and the firewall rule for a test account.
-Needs a GitHub repository (Ross creates it). Release folder under `out/`, DEPLOY.md
-(VPS + HTTPS proxy + panel first run + installer + MCP), README.
+### Phase G — real Windows CI, release, docs: PREPARED (tag `v2-g-release`)
+- `.github/workflows/ci.yml`: Rust tests + cross-build, server tests, sim e2e in
+  Docker, and `e2e/windows-e2e.ps1` on `windows-latest`: install with a new child
+  account (verify, hive policies via reg load, firewall rule for the child's SID,
+  guardian repair + alert, clean uninstall), then install for everyone, lock from the
+  API, screenshot of the real wall, unlock, uninstall. Script parses (pwsh parser).
+- **Not run yet: needs a GitHub repository** (Ross creates it; then `git push` and
+  read the Actions run). This is the first real-Windows check of: SCM, the wall in a
+  real session, keyboard hook, firewall rule, hive load of a never-signed-in profile.
+- Release: `bash tools/release.sh` -> `out/deploy-blocker/deploy-<version>/` (+ .zip):
+  blocker.exe (+ sha256), server/ (compose, .env.example, Caddyfile.example), DEPLOY.md,
+  README.md. Built 0.2.0 on 2026-12-03.
+- DEPLOY.md (English): VPS + Caddy HTTPS, first run, child's PC, MCP, limits, logs.
+
+### Open questions for Ross
+- Product name (all names are in `agent/src/brand.rs`; currently "Blocker").
+- License of this project (left undeclared; vigil's MIT notice is kept in
+  `docs/vigil-port/LICENSE-vigil.txt` for the ported ideas).
+- GitHub repository (private?) to run the Windows CI.
 
 ### Known gaps / notes
-- `server/src/mcp.js` still targets the v1 API — rewrite in phase E.
-- `DEPLOY.md` is the v1 guide — replaced in phase G.
 - Old v1 container `pc-blocker-server` (exited) is still on Ross's Docker.
-- SBE containers `sbe-mariadb`, `sbe-redis` were stopped for our tests
-  (`quarantine/stopped-containers.txt`); start them again when done:
-  `docker start sbe-mariadb sbe-redis`.
+- Possible next steps: warnings via tray icon, per-app time limits, several time zones
+  per child, a "request more time" button for the child.

@@ -143,6 +143,23 @@ pub fn run(dir: Option<String>) -> i32 {
         check("accounts", Ok(format!("{:?}", super::install::accounts().iter().map(|a| (&a.name, a.admin)).collect::<Vec<_>>())));
     }
 
+    // Firewall rule for a given account (real Windows only; CI): create, find, remove.
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(sid) = args.iter().position(|a| a == "--firewall").and_then(|i| args.get(i + 1)) {
+        use super::enforce::{firewall_block, FIREWALL_RULE};
+        let exists = || {
+            use std::os::windows::process::CommandExt;
+            std::process::Command::new("powershell.exe")
+                .args(["-NoProfile", "-NonInteractive", "-Command", &format!("if (Get-NetFirewallRule -DisplayName '{FIREWALL_RULE}' -ErrorAction SilentlyContinue) {{ exit 0 }} else {{ exit 3 }}")])
+                .creation_flags(0x0800_0000)
+                .status()
+                .map(|s| s.code() == Some(0))
+                .unwrap_or(false)
+        };
+        check("firewall rule created", firewall_block(sid, true).and_then(|_| if exists() { Ok(String::new()) } else { Err("not found".into()) }));
+        check("firewall rule removed", firewall_block(sid, false).and_then(|_| if exists() { Err("still there".into()) } else { Ok(String::new()) }));
+    }
+
     println!("{}", if fails == 0 { "SELFTEST PASSED" } else { "SELFTEST FAILED" });
     let _ = std::fs::remove_dir_all(&dir);
     if fails == 0 { 0 } else { 1 }

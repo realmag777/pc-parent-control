@@ -1,0 +1,96 @@
+# Real-Windows end-to-end test, for a disposable machine only (GitHub Actions
+# windows-latest). Never run this on a PC someone uses: it installs the service,
+# creates a local account and locks the screen.
+#
+#   pwsh -File e2e/windows-e2e.ps1 -Exe bin\blocker.exe
+param([string]$Exe = "bin\blocker.exe")
+$ErrorActionPreference = 'Continue'
+$script:fails = 0
+$out = Join-Path $PWD 'e2e-out'
+New-Item -ItemType Directory -Force $out | Out-Null
+function Check([string]$name, [bool]$ok, [string]$info = '') {
+  if ($ok) { Write-Host "  ok   $name $info" } else { Write-Host "  FAIL $name $info"; $script:fails++ }
+}
+function Api([string]$m, [string]$p, $body = $null) {
+  $req = @{ Method = $m; Uri = "http://127.0.0.1:8300/admin/api/$p"; Headers = @{ Authorization = 'Bearer ci-token' }; ContentType = 'application/json' }
+  if ($null -ne $body) { $req.Body = ($body | ConvertTo-Json -Depth 8 -Compress) }
+  Invoke-RestMethod @req
+}
+function WaitFor([scriptblock]$cond, [int]$sec = 60) {
+  for ($i = 0; $i -lt $sec; $i++) { try { if (& $cond) { return $true } } catch {} ; Start-Sleep 1 }
+  return $false
+}
+$Exe = (Resolve-Path $Exe).Path
+
+# --- server -----------------------------------------------------------------------
+$env:ADMIN_TOKEN = 'ci-token'; $env:HOST = '127.0.0.1'; $env:PORT = '8300'; $env:TIMEZONE = 'Europe/Madrid'
+$env:DATA_DIR = Join-Path $env:RUNNER_TEMP 'blocker-data'
+$srv = Start-Process node -ArgumentList 'server/src/server.js' -PassThru -RedirectStandardOutput "$out\server.log" -RedirectStandardError "$out\server.err"
+Check 'server up' (WaitFor { (Invoke-RestMethod http://127.0.0.1:8300/health).ok })
+$child = Api POST children @{ name = 'Kid' }
+
+# --- part 1: new child account, policies, firewall, guardian, uninstall ------------
+Write-Host '== part 1: install with a new child account =='
+$code = (Api POST pairing @{ child_id = $child.id; device_name = 'CI one' }).code
+& $Exe install --server http://127.0.0.1:8300 --code $code --create-child kidtest | Tee-Object "$out\install1.txt"
+Check 'install exit 0' ($LASTEXITCODE -eq 0)
+& $Exe verify | Tee-Object "$out\verify1.txt"
+Check 'verify exit 0 (service, recovery, guardian task, Safe Mode)' ($LASTEXITCODE -eq 0)
+$kid = Get-LocalUser kidtest -ErrorAction SilentlyContinue
+Check 'child account created' ($null -ne $kid)
+$admins = Get-LocalGroupMember -SID S-1-5-32-544 | ForEach-Object { $_.SID.Value }
+Check 'child account is not an administrator' (-not ($admins -contains $kid.SID.Value))
+Check 'device online' (WaitFor { (Api GET status).children[0].devices[0].online })
+
+reg load HKU\kidcheck "C:\Users\kidtest\NTUSER.DAT" | Out-Null
+$tm = (Get-ItemProperty 'Registry::HKEY_USERS\kidcheck\Software\Microsoft\Windows\CurrentVersion\Policies\System' -ErrorAction SilentlyContinue).DisableTaskMgr
+[gc]::Collect(); reg unload HKU\kidcheck | Out-Null
+Check "Task Manager disabled in the child's hive" ($tm -eq 1)
+
+& $Exe selftest "$env:RUNNER_TEMP\st" --sessions --firewall $kid.SID.Value | Tee-Object "$out\selftest.txt"
+Check 'selftest on real Windows (incl. firewall rule for the child)' ($LASTEXITCODE -eq 0)
+
+Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\BlockerAgent' -Name Start -Value 4
+schtasks /Run /TN "Blocker Guardian" | Out-Null
+Check 'guardian restored the start type' (WaitFor { (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\BlockerAgent').Start -eq 2 } 90)
+Check 'guardian repair reached the parent' (WaitFor { (Api GET 'events?alerts=1').events | Where-Object { $_.type -eq 'tamper_guardian_repaired' } } 120)
+
+& $Exe uninstall | Tee-Object "$out\uninstall1.txt"
+Check 'service removed' ($null -eq (Get-Service BlockerAgent -ErrorAction SilentlyContinue))
+Check 'program files removed' (-not (Test-Path "$env:ProgramFiles\Blocker"))
+Check 'planned uninstall logged, no tamper alert' (WaitFor {
+  $ev = (Api GET 'events').events
+  ($ev | Where-Object type -eq 'agent_uninstalled') -and -not ($ev | Where-Object type -eq 'tamper_service_stopped')
+} 20)
+reg load HKU\kidcheck "C:\Users\kidtest\NTUSER.DAT" | Out-Null
+$tm = (Get-ItemProperty 'Registry::HKEY_USERS\kidcheck\Software\Microsoft\Windows\CurrentVersion\Policies\System' -ErrorAction SilentlyContinue).DisableTaskMgr
+[gc]::Collect(); reg unload HKU\kidcheck | Out-Null
+Check "child's hive restored on uninstall" ($null -eq $tm)
+
+# --- part 2: the wall in this machine's own session ---------------------------------
+Write-Host '== part 2: install for everyone, lock, screenshot the wall =='
+$code = (Api POST pairing @{ child_id = $child.id; device_name = 'CI two' }).code
+& $Exe install --server http://127.0.0.1:8300 --code $code --no-taskmgr --no-shortcuts | Tee-Object "$out\install2.txt"
+Check 'install (everyone) exit 0' ($LASTEXITCODE -eq 0)
+Api POST "children/$($child.id)/lock" @{ on = $true } | Out-Null
+$locked = WaitFor { ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 60
+Check 'PC reports locked' $locked
+Start-Sleep 5
+try {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+  $bmp.Save("$out\wall-real-windows.png")
+  Write-Host "  screenshot saved"
+} catch { Write-Host "  (no screenshot: $_)" }
+Get-Process blocker -ErrorAction SilentlyContinue | Format-Table Id, SessionId, ProcessName | Out-String | Write-Host
+Api POST "children/$($child.id)/lock" @{ on = $false } | Out-Null
+Check 'PC reports unlocked' (WaitFor { -not ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 60)
+& $Exe uninstall | Out-Null
+
+Copy-Item "$env:ProgramData\Blocker\*.log" $out -ErrorAction SilentlyContinue
+Stop-Process -Id $srv.Id -ErrorAction SilentlyContinue
+Write-Host "windows-e2e: $script:fails failure(s)"
+exit $script:fails
