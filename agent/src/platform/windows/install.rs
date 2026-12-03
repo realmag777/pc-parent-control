@@ -435,6 +435,12 @@ pub fn child_policies(sid: &str, p: &Protections, apply: bool) -> Result<(), Str
         let v = if apply && p.shortcuts { on } else { off };
         reg::set_sz(hku, &hive.path(key), "Flags", v);
     }
+    if !apply {
+        // The service manages DisallowRun while running; remove leftovers on uninstall.
+        let explorer = hive.path(r"SoftwareMicrosoftWindowsCurrentVersionPoliciesExplorer");
+        reg::delete_tree(hku, &format!(r"{explorer}DisallowRun"));
+        reg::delete_value(hku, &explorer, "DisallowRun");
+    }
     Ok(())
 }
 
@@ -573,8 +579,9 @@ pub fn uninstall(step: &mut dyn FnMut(&str, bool)) {
         let p = cfg.as_ref().map(|c| c.protections.clone()).unwrap_or_default();
         step("Restore the child's account settings", child_policies(&sid, &p, false).is_ok());
     }
-    step("Remove blocked sites", {
-        super::enforce::Enforcer::default().clear();
+    step("Remove site, program and internet blocks", {
+        let sid = cfg.as_ref().and_then(|c| c.child_sid.clone());
+        super::enforce::Enforcer::default().clear(sid.as_deref());
         true
     });
     step("Remove files", {

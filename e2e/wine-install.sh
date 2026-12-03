@@ -21,7 +21,9 @@ CODE=$(api POST pairing "{\"child_id\":$CHILD,\"device_name\":\"Wine PC\"}" | jq
 echo "child=$CHILD code=$CODE"
 
 echo "== install =="
-$W install --server $S --code "$CODE" > /tmp/install.txt 2>&1; rc=$?
+# The Wine user plays the child's account.
+CHILD_SID="S-1-5-21-0-0-0-1000"
+$W install --server $S --code "$CODE" --child-sid "$CHILD_SID" > /tmp/install.txt 2>&1; rc=$?
 tr -d '\r' < /tmp/install.txt | grep -v fixme
 [ $rc = 0 ] && ok "install exit code 0" || bad "install exit code $rc"
 
@@ -36,6 +38,26 @@ for i in $(seq 1 40); do
 done
 [ $online = yes ] && ok "device online via the Windows service" || bad "device online via the Windows service"
 api GET status | jq -c ".children[] | select(.id==$CHILD) | .devices"
+
+echo "== site / program / internet controls =="
+HOSTS=/wine/drive_c/windows/system32/drivers/etc/hosts
+api PATCH "children/$CHILD" '{"enforcement":{"sites":["youtube.com"],"apps":["roblox.exe"],"internet_off":true}}' >/dev/null
+# Value data of $2 under key $1 (matches the value line only, not the key path).
+q() { wine reg query "$1" /v "$2" 2>/dev/null | tr -d '\r' | grep -E "^[[:space:]]+$2[[:space:]]+REG_" | awk '{print $NF}'; }
+applied=no
+for i in $(seq 1 30); do grep -q "0.0.0.0 youtube.com" "$HOSTS" 2>/dev/null && applied=yes && break; sleep 1; done
+[ $applied = yes ] && ok "hosts blocks youtube.com" || bad "hosts blocks youtube.com"
+[ "$(q 'HKLM\SOFTWARE\Policies\Google\Chrome' DnsOverHttpsMode)" = "off" ] && ok "Chrome DoH policy off" || bad "Chrome DoH policy"
+[ "$(q 'HKLM\SOFTWARE\Policies\Mozilla\Firefox\DNSOverHTTPS' Enabled)" = "0x0" ] && ok "Firefox DoH policy off" || bad "Firefox DoH policy"
+[ "$(q "HKU\\$CHILD_SID\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer" DisallowRun)" = "0x1" ] && ok "DisallowRun on in the child's hive" || bad "DisallowRun on"
+[ "$(q "HKU\\$CHILD_SID\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\DisallowRun" 1)" = "roblox.exe" ] && ok "DisallowRun lists roblox.exe" || bad "DisallowRun list"
+grep -q "internet" /wine/drive_c/ProgramData/Blocker/agent.log && echo "  info firewall: $(grep -o 'firewall rule failed.*\|internet for the child.*' /wine/drive_c/ProgramData/Blocker/agent.log | tail -1)"
+api PATCH "children/$CHILD" '{"enforcement":{"sites":[],"apps":[],"internet_off":false}}' >/dev/null
+cleared=no
+for i in $(seq 1 30); do grep -q "youtube.com" "$HOSTS" || { cleared=yes; break; }; sleep 1; done
+[ $cleared = yes ] && ok "hosts cleaned when the list is emptied" || bad "hosts cleaned"
+[ -z "$(q 'HKLM\SOFTWARE\Policies\Google\Chrome' DnsOverHttpsMode)" ] && ok "DoH policy removed" || bad "DoH policy removed"
+[ -z "$(q "HKU\\$CHILD_SID\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer" DisallowRun)" ] && ok "DisallowRun removed" || bad "DisallowRun removed"
 
 echo "== guardian repairs a disabled service =="
 wine reg add 'HKLM\SYSTEM\CurrentControlSet\Services\BlockerAgent' /v Start /t REG_DWORD /d 4 /f >/dev/null 2>&1

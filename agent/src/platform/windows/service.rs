@@ -232,7 +232,7 @@ impl WinPlatform {
 
     pub fn shutdown(&mut self) {
         self.forget_ui(true);
-        self.enforcer.clear();
+        self.enforcer.clear(self.cfg.child_sid.as_deref());
         if let Some(p) = &self.pipe {
             p.stop();
         }
@@ -306,7 +306,7 @@ impl Platform for WinPlatform {
 
     fn enforce(&mut self, e: &Enforcement, active: bool) {
         let sid = if active { self.child_session } else { None };
-        for line in self.enforcer.apply(e, sid, mono_ms()) {
+        for line in self.enforcer.apply(e, sid, self.cfg.child_sid.as_deref(), mono_ms()) {
             self.log.line(&line);
         }
     }
