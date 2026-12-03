@@ -1,5 +1,10 @@
 //! blocker — parental screen-time control agent.
 //!
+//!   blocker [setup]                     setup wizard (asks for administrator rights)
+//!   blocker install --server URL --code CODE [--child-sid SID | --create-child NAME | (everyone)]
+//!                   [--no-taskmgr] [--no-shortcuts] [--no-safemode] [--no-start]
+//!                   (child password from env BLOCKER_CHILD_PASSWORD)
+//!   blocker repair [--code CODE] | uninstall | verify | guardian
 //!   blocker service                     (started by the Service Control Manager)
 //!   blocker ui --pipe NAME              (started by the service in the child's session)
 //!   blocker ui --demo REASON [--opens HH:MM] [--message TEXT] [--status TEXT]
@@ -15,9 +20,102 @@ fn arg(args: &[String], name: &str) -> Option<String> {
 }
 
 #[cfg(windows)]
+fn need_admin(cmd: &str, args: &[String]) -> Option<i32> {
+    use blocker::platform::windows as w;
+    // Test stands (Wine) only: skip our pre-check. Windows itself still refuses
+    // every admin-only operation to a non-admin, so this grants nothing.
+    if w::is_elevated() || std::env::var("BLOCKER_ASSUME_ADMIN").as_deref() == Ok("1") {
+        return None;
+    }
+    if cmd.is_empty() || cmd == "setup" {
+        // Double-click: ask UAC and run the wizard elevated.
+        return Some(w::relaunch_elevated(&["setup".to_string()]).unwrap_or(1));
+    }
+    eprintln!("'{cmd}' needs administrator rights (run from an elevated prompt)");
+    let _ = args;
+    Some(5)
+}
+
+#[cfg(windows)]
 fn windows_command(cmd: &str, args: &[String]) -> Option<i32> {
-    use blocker::platform::windows::{selftest, service, ui};
+    use blocker::platform::windows::install::{self, Child, InstallRequest, Protections};
+    use blocker::platform::windows::{selftest, service, setup, ui};
+    let flag = |n: &str| args.iter().any(|a| a == n);
+    let print_step = |name: &str, ok: bool| println!("{} {name}", if ok { "ok  " } else { "FAIL" });
+    if matches!(cmd, "" | "setup" | "install" | "uninstall" | "repair") {
+        if let Some(code) = need_admin(cmd, args) {
+            return Some(code);
+        }
+    }
     Some(match cmd {
+        "" | "setup" => {
+            blocker::platform::windows::hide_own_console();
+            setup::run(arg(args, "--page").as_deref())
+        }
+        "install" => {
+            let Some(server) = arg(args, "--server") else {
+                eprintln!("install: --server URL is required");
+                return Some(2);
+            };
+            let child = if let Some(sid) = arg(args, "--child-sid") {
+                Child::Existing(sid)
+            } else if let Some(name) = arg(args, "--create-child") {
+                Child::Create { name, password: std::env::var("BLOCKER_CHILD_PASSWORD").unwrap_or_default() }
+            } else {
+                Child::Everyone
+            };
+            let req = InstallRequest {
+                server_url: install::normalize_url(&server),
+                pairing_code: arg(args, "--code"),
+                child,
+                protections: Protections {
+                    task_manager: !flag("--no-taskmgr"),
+                    shortcuts: !flag("--no-shortcuts"),
+                    safe_mode: !flag("--no-safemode"),
+                },
+                start: !flag("--no-start"),
+            };
+            match install::install(&req, &mut |n, ok| print_step(n, ok)) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("install failed: {e}");
+                    1
+                }
+            }
+        }
+        "repair" => {
+            let Some(cfg) = blocker::platform::windows::LocalConfig::load() else {
+                eprintln!("not installed (no settings)");
+                return Some(1);
+            };
+            let req = InstallRequest {
+                server_url: cfg.server_url.clone(),
+                pairing_code: arg(args, "--code"),
+                child: cfg.child_sid.clone().map(Child::Existing).unwrap_or(Child::Everyone),
+                protections: cfg.protections.clone(),
+                start: true,
+            };
+            match install::install(&req, &mut |n, ok| print_step(n, ok)) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("repair failed: {e}");
+                    1
+                }
+            }
+        }
+        "uninstall" => {
+            install::uninstall(&mut |n, ok| print_step(n, ok));
+            0
+        }
+        "verify" => {
+            let all = install::verify();
+            for (n, ok) in &all {
+                print_step(n, *ok);
+            }
+            if all.iter().all(|c| c.1) { 0 } else { 1 }
+        }
+        "guardian" => install::guardian(),
+        "service" if flag("--console") => service::run_console(arg(args, "--seconds").and_then(|v| v.parse().ok())),
         "service" => service::run_dispatcher(),
         "selftest" => selftest::run(args.get(2).cloned()),
         "ui" => {

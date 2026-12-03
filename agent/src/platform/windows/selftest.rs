@@ -121,6 +121,28 @@ pub fn run(dir: Option<String>) -> i32 {
 
     check("ui language", Ok(format!("{:?}", super::strings::detect())));
 
+    // Session APIs, one by one (printed before each call to locate hangs).
+    if std::env::args().any(|a| a == "--sessions") {
+        use super::session;
+        println!("..   active_session");
+        let sid = session::active_session();
+        check("active_session", Ok(format!("{sid:?}")));
+        if let Some(s) = sid {
+            println!("..   session_user_sid");
+            check("session_user_sid", Ok(format!("{:?}", session::session_user_sid(s))));
+            println!("..   processes_in_session");
+            check("processes_in_session", Ok(format!("{} processes", session::processes_in_session(s).len())));
+        }
+        println!("..   current user + admin check");
+        let me = super::install::current_user_sid();
+        check("current_user_sid", Ok(format!("{me:?}")));
+        if let Some(me) = me {
+            check("is_local_admin(me)", Ok(format!("{:?}", session::is_local_admin(&me))));
+        }
+        println!("..   accounts");
+        check("accounts", Ok(format!("{:?}", super::install::accounts().iter().map(|a| (&a.name, a.admin)).collect::<Vec<_>>())));
+    }
+
     println!("{}", if fails == 0 { "SELFTEST PASSED" } else { "SELFTEST FAILED" });
     let _ = std::fs::remove_dir_all(&dir);
     if fails == 0 { 0 } else { 1 }

@@ -130,9 +130,10 @@ function handle(db, dev, req, nowMs = Date.now()) {
 }
 
 function goodbye(db, dev, req, nowMs = Date.now()) {
-  const reason = req.reason === 'shutdown' ? 'shutdown' : 'service_stop';
+  const reason = ['shutdown', 'uninstall', 'update'].includes(req.reason) ? req.reason : 'service_stop';
   db.run('UPDATE devices SET goodbye = ? WHERE id = ?', `${String(req.instance_id || '').slice(0, 64)}:${reason}`, dev.id);
-  events.log(db, reason === 'shutdown' ? 'agent_shutdown' : 'tamper_service_stopped', { childId: dev.child_id, deviceId: dev.id, ts: nowMs });
+  const type = { shutdown: 'agent_shutdown', uninstall: 'agent_uninstalled', update: 'agent_updated', service_stop: 'tamper_service_stopped' }[reason];
+  events.log(db, type, { childId: dev.child_id, deviceId: dev.id, ts: nowMs });
   return { ok: true };
 }
 

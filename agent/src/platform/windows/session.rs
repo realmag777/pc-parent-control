@@ -257,6 +257,10 @@ pub fn is_elevated(pid: u32) -> Option<bool> {
 /// Elevated copies (the setup wizard run by the parent) are never touched.
 pub fn kill_named_in_session(session: u32, exe_name: &str, except_pid: Option<u32>) {
     for (pid, name) in processes_in_session(session) {
+        // Never ourselves (under Wine the service shares the user session).
+        if pid == std::process::id() {
+            continue;
+        }
         if name.eq_ignore_ascii_case(exe_name) && Some(pid) != except_pid && is_elevated(pid) == Some(false) {
             terminate(pid);
         }

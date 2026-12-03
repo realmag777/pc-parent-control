@@ -72,6 +72,7 @@ pub struct WinPlatform {
     events: Vec<AgentEvent>,
     logoffs: Arc<Mutex<HashMap<u32, u64>>>,
     last_spawn_error: String,
+    last_guardian_check_ms: u64,
 }
 
 impl WinPlatform {
@@ -105,6 +106,7 @@ impl WinPlatform {
             events: Vec::new(),
             logoffs,
             last_spawn_error: String::new(),
+            last_guardian_check_ms: 0,
         }
     }
 
@@ -310,6 +312,26 @@ impl Platform for WinPlatform {
     }
 
     fn take_events(&mut self) -> Vec<AgentEvent> {
+        // Repairs done by the guardian task become alerts for the parent.
+        let gfile = data_dir().join("guardian.jsonl");
+        if let Ok(text) = std::fs::read_to_string(&gfile) {
+            let _ = std::fs::remove_file(&gfile);
+            for line in text.lines() {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
+                    self.event("tamper_guardian_repaired", v);
+                }
+            }
+        }
+        // Mutual watch: the service makes sure the guardian task still exists.
+        let now = mono_ms();
+        if self.last_guardian_check_ms == 0 || now - self.last_guardian_check_ms > 600_000 {
+            self.last_guardian_check_ms = now;
+            if super::install::exe_path().exists() && !super::install::guardian_task_exists() {
+                let ok = super::install::create_guardian_task().is_ok();
+                self.log.line(&format!("guardian task was missing; recreated={ok}"));
+                self.event("tamper_guardian_repaired", serde_json::json!({ "check": "guardian_task_missing", "repaired": ok }));
+            }
+        }
         if let Some(p) = &self.pipe {
             let n = p.rejected.swap(0, Ordering::SeqCst);
             if n > 0 {
@@ -352,6 +374,10 @@ pub fn run_dispatcher() -> i32 {
 
 fn service_main(_args: Vec<OsString>) {
     let log = Logger::new("agent.log");
+    // A panic must leave a trace; the service manager will restart us.
+    std::panic::set_hook(Box::new(|info| {
+        Logger::new("agent.log").line(&format!("PANIC: {info}"));
+    }));
     if let Err(e) = run_service(&log) {
         log.line(&format!("service failed: {e}"));
     }
@@ -400,6 +426,22 @@ fn run_service(log: &Logger) -> windows_service::Result<()> {
     };
     status.set_service_status(running(ServiceState::Running))?;
 
+    let reason = agent_loop(log, &stop, &shutdown, logoffs, None, |_| status.set_service_status(running(ServiceState::StopPending)).map(|_| ()).ok());
+    log.line(&format!("service stopped ({reason})"));
+    status.set_service_status(running(ServiceState::Stopped))?;
+    Ok(())
+}
+
+/// The service body, shared by the SCM entry and `service --console` (diagnostics
+/// on test machines). `max_secs` ends the loop early. Returns the stop reason.
+fn agent_loop(
+    log: &Logger,
+    stop: &AtomicBool,
+    shutdown: &AtomicBool,
+    logoffs: Arc<Mutex<HashMap<u32, u64>>>,
+    max_secs: Option<u64>,
+    on_stopping: impl Fn(()) -> Option<()>,
+) -> &'static str {
     // Missing config still runs: the agent then locks the child as "unpaired".
     let cfg = LocalConfig::load().unwrap_or_else(|| {
         log.line("config.json missing or invalid; running unpaired (child stays locked)");
@@ -407,10 +449,20 @@ fn run_service(log: &Logger) -> windows_service::Result<()> {
     });
     log.line(&format!("service started, version {}", crate::core::agent::CLIENT_VERSION));
     let platform = WinPlatform::new(cfg.clone(), logoffs);
+    log.line("platform ready");
     let mut agent = Agent::new(AgentConfig { server_url: cfg.server_url.clone() }, platform, UreqTransport::default());
-
+    log.line(&format!("agent ready, paired={}", agent.paired()));
+    let started = mono_ms();
+    let mut ticks = 0u64;
     while !stop.load(Ordering::SeqCst) {
         agent.tick();
+        ticks += 1;
+        if ticks == 1 {
+            log.line(&format!("first tick done, locked={}", agent.locked_now));
+        }
+        if max_secs.is_some_and(|m| mono_ms() - started > m * 1000) {
+            break;
+        }
         for _ in 0..5 {
             if stop.load(Ordering::SeqCst) {
                 break;
@@ -418,13 +470,42 @@ fn run_service(log: &Logger) -> windows_service::Result<()> {
             std::thread::sleep(Duration::from_millis(200));
         }
     }
-
-    status.set_service_status(running(ServiceState::StopPending))?;
-    let reason = if shutdown.load(Ordering::SeqCst) { "shutdown" } else { "service_stop" };
+    on_stopping(());
+    let reason = if shutdown.load(Ordering::SeqCst) { "shutdown" } else { planned_stop().unwrap_or("service_stop") };
     agent.goodbye(reason);
     agent.save_now();
     agent.p.shutdown();
-    log.line(&format!("service stopped ({reason})"));
-    status.set_service_status(running(ServiceState::Stopped))?;
-    Ok(())
+    reason
+}
+
+/// A fresh marker left by the installer just before stopping us.
+fn planned_stop() -> Option<&'static str> {
+    let path = data_dir().join(super::install::PLANNED_STOP_FILE);
+    let text = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    let mut parts = text.split_whitespace();
+    let reason = parts.next()?;
+    let at: i64 = parts.next()?.parse().ok()?;
+    if pc_utc_ms() - at > 300_000 {
+        return None;
+    }
+    match reason {
+        "update" => Some("update"),
+        "uninstall" => Some("uninstall"),
+        _ => None,
+    }
+}
+
+/// `blocker service --console [--seconds N]`: run the service body in a console.
+pub fn run_console(max_secs: Option<u64>) -> i32 {
+    let log = Logger::new("agent.log");
+    std::panic::set_hook(Box::new(|info| {
+        eprintln!("PANIC: {info}");
+        Logger::new("agent.log").line(&format!("PANIC: {info}"));
+    }));
+    let stop = AtomicBool::new(false);
+    let shutdown = AtomicBool::new(false);
+    let reason = agent_loop(&log, &stop, &shutdown, Arc::new(Mutex::new(HashMap::new())), max_secs, |_| Some(()));
+    println!("console run ended ({reason})");
+    0
 }

@@ -41,10 +41,31 @@ Debug builds only: Ctrl+Alt+Shift+End drops the wall (no backdoor in release).
 TOTP + static emergency code checked by the agent, persisted lockouts/replay guard,
 grants reported to the server, code field on the wall, "Try again" button.
 
-### Next: Phase D — setup wizard, install/uninstall, guardian
-See docs/vigil-port/install.md. GUI wizard (server+code, child account, a few boxes),
-`install|uninstall|verify|repair` CLI, service with recovery + hardened DACL,
-SafeBoot keys, folder ACLs, child hive policies, guardian task.
+### Phase D — setup wizard, install/uninstall, guardian: DONE (tag `v2-d-setup`)
+- `install.rs`: pair first (wrong code = PC untouched), child account (existing by SID,
+  create a standard one with profile, or everyone), files to %ProgramFiles%\Blocker +
+  backup, data folder DACL (SY/BA full, users read), config + DPAPI key + guardian hash,
+  service (auto start, restart 10/30/60 s, failure flag), SafeBoot keys, guardian task
+  (schtasks XML, boot + 5 min, SYSTEM), child-hive policies (DisableTaskMgr,
+  DisableChangePassword, accessibility flags), start; `uninstall` (planned-stop marker
+  so no tamper alert, restores the child's settings), `verify`, `repair`, `guardian`.
+- Deliberately simpler than vigil: no hardened service DACL / SYSTEM-task dance (a
+  standard child cannot stop services; an admin child can defeat any user-mode tool).
+- `setup.rs`: GUI wizard, 3 steps (connect, account, protections) + menu when installed
+  (check, update/repair, pair again, uninstall); ru/es/en; asks UAC by itself.
+- Service also forwards guardian repairs as alerts and recreates a deleted guardian
+  task (mutual watch). Panics are logged. `service --console` for diagnostics.
+- Verified under Wine 10 against the real server (`e2e/docker-compose.wine.yml`):
+  install, the real exe running as a Windows service and heartbeating (device online),
+  guardian repair -> parent alert, clean uninstall without a false alarm.
+  Wine limits: no service recovery query; schtasks /Query always succeeds; not elevated
+  by default (`BLOCKER_ASSUME_ADMIN=1` skips only our pre-check on test stands).
+- Bugs found by Wine: the stale-UI cleanup could kill the service itself (fixed: never
+  our own PID); installer stops raised tamper alerts (fixed: planned-stop marker).
+
+### Next: Phase E — admin panel + MCP
+Panel pages on the existing admin API (first-run setup, status, schedule grid, journal
+with alerts, settings with TOTP QR, pairing modal); rewrite `server/src/mcp.js`.
 
 ### Known gaps / notes
 - `server/src/mcp.js` still targets the v1 API — rewrite in phase E.
