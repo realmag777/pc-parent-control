@@ -18,8 +18,8 @@ Docker. Plan and decisions: `docs/design.md` (phases A–G).
 - Tests: 25 Rust unit tests, 12 server tests, 13 e2e scenarios — all green.
 - Windows exe cross-compiles (release, 1.8 MB) — no Windows code yet.
 
-### Phase B — Windows service + lock wall: DONE (tag )
-: service (windows-service),  (UI supervision with
+### Phase B — Windows service + lock wall: DONE (tag `v2-b-service`)
+`agent/src/platform/windows/`: service (windows-service), `WinPlatform` (UI supervision with
 kill loop -> logoff + alert, fail-closed logoff if no wall for 60 s while locked,
 child-session filter by SID, admin check), UI launch into the session (vigil sequence,
 fixed env block, process/thread DACLs, CREATE_NO_WINDOW), named pipe (random name,
@@ -28,12 +28,12 @@ FIRST_PIPE_INSTANCE, PID check, UI checks SYSTEM owner, overlapped I/O), DPAPI s
 wall (per monitor, code field + duration, retry, shutdown with confirm, warning
 toast, key filter, topmost enforcer, taskbar hide/restore; ru/es/en).
 Debug builds only: Ctrl+Alt+Shift+End drops the wall (no backdoor in release).
-- Verified: cross-compiles cleanly;  passes under Wine 10 in Docker
-  (: SDDL, DPAPI, secret store, pipe roundtrip with PID check, hosts,
-  clock, language); wall screenshots in  (rendered under Wine).
+- Verified: cross-compiles cleanly; `blocker selftest` passes under Wine 10 in Docker
+  (`tools/wine/`: SDDL, DPAPI, secret store, pipe roundtrip with PID check, hosts,
+  clock, language); wall screenshots in `docs/screens/` (rendered under Wine).
 - NOT yet verified on real Windows: SCM start/stop, WTSQueryUserToken/CreateProcessAsUser
   into a real session, kill loop/logoff, keyboard hook, taskbar. -> phase G (CI runner).
-- Wine found two real bugs: Rust std needs  (Wine >= 9, Windows
+- Wine found two real bugs: Rust std needs `bcryptprimitives.dll` (Wine >= 9, Windows
   10+ fine); secret files gave Administrators read only, so the installer could not
   replace a key on re-pairing (now SY+BA full, users none).
 
@@ -43,7 +43,7 @@ grants reported to the server, code field on the wall, "Try again" button.
 
 ### Next: Phase D — setup wizard, install/uninstall, guardian
 See docs/vigil-port/install.md. GUI wizard (server+code, child account, a few boxes),
- CLI, service with recovery + hardened DACL,
+`install|uninstall|verify|repair` CLI, service with recovery + hardened DACL,
 SafeBoot keys, folder ACLs, child hive policies, guardian task.
 
 ### Known gaps / notes
