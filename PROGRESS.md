@@ -1,11 +1,36 @@
 # PROGRESS — read first after a context reset
 
-## Where we are (2026-12-03)
+## Where we are (2026-12-03, end of the session)
 
-v1 (Oct 2026, tags `pipeline-v1`, `site-block-v1`) was a proof of concept. On 2026-12-03
-Ross asked to port everything useful from **deresterr/vigil** (MIT) "our way", keep
-installation dead simple (install, pair, tick boxes, set a code) and test only in
-Docker. Plan and decisions: `docs/design.md` (phases A–G).
+**PC Parent Control 0.2.0 is complete, released and green on real Windows.**
+- Public repo https://github.com/realmag777/pc-parent-control (MIT, Rostislav Sofronov).
+  Last tag `v2-name-pcpc`. CI (`.github/workflows/ci.yml`) green: Rust, server, sim e2e,
+  real Windows 19/19.
+- Release folder: `out/deploy-pc-parent-control/deploy-0.2.0/` (+ .zip), built by
+  `bash tools/release.sh` (git-ignored).
+- Nothing deployed yet on Ross's VPS or a child's PC — that is Ross's next step
+  (DEPLOY.md). When he does it: ask him to try the kill loop (close the wall 3 times)
+  and the keyboard filter once, the only parts CI cannot exercise.
+
+History: v1 (Oct 2026, tags `pipeline-v1`, `site-block-v1`) was a proof of concept. On
+2026-12-03 Ross asked to port everything useful from **deresterr/vigil** (MIT) "our
+way", keep installation dead simple (install, pair, tick boxes, set a code) and test
+only in Docker. Plan and decisions: `docs/design.md` (phases A–G). Same day he named it
+**PC Parent Control** and made the repo public.
+
+### How to work on it (checklist)
+1. Read CLAUDE.md (rules + commands). Never run the program on Ross's PC.
+2. Before Docker stands: `docker ps`, ask about other projects' containers; do not
+   restart them afterwards (SBE containers must stay stopped).
+3. Change -> `cargo test` + Windows build in `pcpc-builder:dev`, `node --test`, sim e2e
+   (`e2e/docker-compose.yml`), Wine stands for Windows code, browser pane for the panel.
+4. Commit (English messages, Co-Authored-By line), tag milestones, **push to origin
+   from PowerShell** (`GCM_INTERACTIVE=never`, `GIT_TERMINAL_PROMPT=0`; remote URL
+   contains `realmag777@`).
+5. After a push read CI: `api.github.com/repos/realmag777/pc-parent-control/actions/runs`
+   (anonymous) and `raw.githubusercontent.com/realmag777/pc-parent-control/ci-results/results.txt`
+   (Windows job results + log tails + `wall-real-windows.png`). Raw job logs need a login.
+6. Docs in English; talk to Ross in Russian.
 
 ### Phase A — core rewrite: DONE (tag `v2-a-core`)
 - Rust core `agent/src/core/`: policy/decision, time zones (server-pushed offset), HMAC
@@ -92,7 +117,7 @@ child's hive to clear DisallowRun). Verified under Wine (hosts, DoH policies,
 DisallowRun on/off). NOT verifiable under Wine: the firewall rule (Wine's
 powershell.exe is a stub that reports success) -> phase G on real Windows.
 
-### Phase G — real Windows CI, release, docs: PREPARED (tag `v2-g-release`)
+### Phase G — real Windows CI, release, docs: DONE (tags `v2-g-release`, `v2-g-windows-green`)
 - `.github/workflows/ci.yml`: Rust tests + cross-build, server tests, sim e2e in
   Docker, and `e2e/windows-e2e.ps1` on `windows-latest`: install with a new child
   account (verify, hive policies via reg load, firewall rule for the child's SID,
@@ -120,7 +145,18 @@ commit and tag there (Ross's rule: keep it current). License MIT (Rostislav Sofr
 - None open. Product name decided 2026-12-03: **PC Parent Control** (all names in
   `agent/src/brand.rs`; service `PCParentControl`, exe `pc-parent-control.exe`).
 
+### Rename to PC Parent Control (tag `v2-name-pcpc`)
+Service `PCParentControl`, exe `pc-parent-control.exe`, folders "PC Parent Control",
+guardian task "PC Parent Control Guardian", firewall rule, hosts markers, wizard/panel
+titles, TOTP issuer, MCP server `pc-parent-control`. Internal prefix `pcpc`: Rust lib
+`pcpc`, Docker images `pcpc-builder:dev` / `pcpc-wine:dev`, volumes `pcpc-cargo` /
+`pcpc-target`, env `PCPC_CHILD_PASSWORD` / `PCPC_ASSUME_ADMIN`. The local folder stays
+`claude-windows-blocker`. All suites re-run green after the rename.
+
 ### Known gaps / notes
+- Not exercised anywhere yet: kill loop -> logoff, keyboard filter (see top).
+- Wine limits (not our bugs): no service recovery query (verify shows FAIL there),
+  schtasks /Query always succeeds, powershell.exe is a stub.
 - Old v1 container `pc-blocker-server` (exited) is still on Ross's Docker.
-- Possible next steps: warnings via tray icon, per-app time limits, several time zones
-  per child, a "request more time" button for the child.
+- Possible next steps (none requested): warnings via tray icon, per-app time limits,
+  several time zones per child, a "request more time" button for the child.
