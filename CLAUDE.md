@@ -43,8 +43,14 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -v blocker-cargo:/usr/local/ca
 MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -v blocker-cargo:/usr/local/cargo/registry -v blocker-target:/src/agent/target -w /src/agent blocker-builder:dev cargo build --release --target x86_64-pc-windows-gnu
 # server tests
 MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -w /src/server node:24-alpine node --test "test/*.test.js"
-# end-to-end (then: docker compose -f e2e/docker-compose.yml down -v)
+# end-to-end with the sim agent (then: docker compose -f e2e/docker-compose.yml down -v)
 docker compose -f e2e/docker-compose.yml up --build --abort-on-container-exit --exit-code-from runner
 ```
+More stands (all in Docker):
+- `tools/wine/`: `docker build -t blocker-wine:dev tools/wine`, then run the image on `e2e/artifacts/blocker.exe` → selftest + wall/setup screenshots.
+- `e2e/docker-compose.wine.yml`: the real exe installed under Wine against the real server.
+- `e2e/docker-compose.panel.yml`: server on 127.0.0.1:8310 + sim agent on :7071 for panel checks in the browser pane; `e2e/mcp-test.mjs` runs the MCP server through the official client on that stand.
+- `bash e2e/qr-check.sh`: QR encoder decoded by zbarimg.
+
 The target dir and cargo cache live in Docker volumes (`blocker-target`, `blocker-cargo`),
 not on D:. The host's own Rust toolchain is not used (it lacks `as.exe`).

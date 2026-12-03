@@ -1,11 +1,14 @@
 {
   "name": "parental-control-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Parental-control control server (REST) + MCP cockpit",
+  "description": "Parental-control server (zero-dependency Node 24) + MCP server for the parent's AI agent",
+  "license": "MIT",
   "main": "src/server.js",
+  "engines": { "node": ">=24" },
   "scripts": {
     "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\"",
     "mcp": "node src/mcp.js"
   },
   "dependencies": {

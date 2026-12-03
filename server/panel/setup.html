@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parental control — first run</title>
+<link rel="stylesheet" href="/static/panel.css">
+</head>
+<body>
+<div class="wrap narrow">
+  <div class="card">
+    <h1 id="title" style="margin-top:0"></h1>
+    <p class="muted" id="hint"></p>
+    <form id="f" autocomplete="off">
+      <label for="pw" data-t="password"></label><input id="pw" type="password" autocomplete="new-password" required minlength="8">
+      <label for="pw2" data-t="password2"></label><input id="pw2" type="password" autocomplete="new-password" required>
+      <label for="tz" data-t="timezone"></label><select id="tz"></select>
+      <label for="child" data-t="child_name"></label><input id="child" maxlength="60">
+      <label for="code"><span data-t="emergency"></span><br><span class="hint" data-t="emergency_hint"></span></label>
+      <input id="code" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12">
+      <div class="err" id="err"></div>
+      <button class="primary" style="width:100%;margin-top:8px" data-t="start"></button>
+    </form>
+  </div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+(async () => {
+  const { t, api } = P;
+  document.title = t('product');
+  document.getElementById('title').textContent = t('setup_title');
+  document.getElementById('hint').textContent = t('setup_hint');
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  const h = await (await fetch('/health')).json();
+  if (h.setup) location.href = '/login';
+  const sel = document.getElementById('tz');
+  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const zones = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [mine]);
+  for (const z of zones) { const o = document.createElement('option'); o.value = o.textContent = z; if (z === mine) o.selected = true; sel.appendChild(o); }
+  document.getElementById('f').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const err = document.getElementById('err');
+    const pw = document.getElementById('pw').value;
+    if (pw.length < 8) { err.textContent = t('pw_short'); return; }
+    if (pw !== document.getElementById('pw2').value) { err.textContent = t('pw_mismatch'); return; }
+    try {
+      await api('POST', '/api/setup', {
+        password: pw, timezone: sel.value,
+        child_name: document.getElementById('child').value.trim() || undefined,
+        emergency_code: document.getElementById('code').value.trim() || undefined,
+      });
+      location.href = '/admin';
+    } catch (e) { err.textContent = t('error', { e: e.message }); }
+  });
+})();
+</script>
+</body>
+</html>

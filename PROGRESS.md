@@ -63,9 +63,28 @@ grants reported to the server, code field on the wall, "Try again" button.
 - Bugs found by Wine: the stale-UI cleanup could kill the service itself (fixed: never
   our own PID); installer stops raised tamper alerts (fixed: planned-stop marker).
 
-### Next: Phase E — admin panel + MCP
-Panel pages on the existing admin API (first-run setup, status, schedule grid, journal
-with alerts, settings with TOTP QR, pairing modal); rewrite `server/src/mcp.js`.
+### Phase E — admin panel + MCP: DONE (tag `v2-e-panel`)
+- `server/panel/`: first-run setup and login pages; one-page panel (Now, Schedule,
+  Controls, Journal, Settings), ru/en by browser language, light/dark, phone-first.
+  Now: state, used/limit, lock/unlock, open for 30/60/120, +15/30/60, back to schedule,
+  computers (online, version, child-is-admin warning, rename, pair again, unpair) and
+  the pairing-code modal. Schedule: 7-day grid with "HH:MM-HH:MM" text and templates.
+  Controls: message, sites, programs, internet off, fail-closed minutes. Journal with
+  alerts to confirm. Settings: time zone, TOTP QR + live code, emergency code, MCP key,
+  password, sign out. Redraws only when data changed; tabs reload data on switch.
+- `panel/qr.js`: own QR encoder (byte mode, v1-40, L/M/Q/H), verified by zbarimg.
+- `server/src/mcp.js`: 12 tools (get_status, lock_computer, unlock_for, add_time,
+  back_to_schedule, set_schedule with friendly windows, set_controls, get_unlock_code,
+  set_emergency_code, get_journal, confirm_alerts, add_computer); children by name.
+- Verified in the browser pane against server + sim agent (setup -> pair -> lock ->
+  TOTP from Settings typed on the PC -> open; schedule save + validation; phone view)
+  and `e2e/mcp-test.mjs` through the official MCP client: 16/16, effects checked on
+  the PC. Bugs fixed on the way: stale data on tab switch; redraws eating clicks.
+
+### Next: Phase F — enforcement extras + tamper end to end
+Internet off for the child only (per-user firewall rule), browser DNS-over-HTTPS off by
+policy (otherwise hosts blocking is bypassed), DisallowRun for blocked programs in the
+child's hive, clock-drift/tamper alerts review.
 
 ### Known gaps / notes
 - `server/src/mcp.js` still targets the v1 API — rewrite in phase E.

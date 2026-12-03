@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parental control — sign in</title>
+<link rel="stylesheet" href="/static/panel.css">
+</head>
+<body>
+<div class="wrap narrow">
+  <div class="card">
+    <h1 id="title" style="margin-top:0"></h1>
+    <form id="f">
+      <label for="pw" data-t="password"></label><input id="pw" type="password" autocomplete="current-password" required autofocus>
+      <div class="err" id="err"></div>
+      <button class="primary" style="width:100%;margin-top:8px" data-t="login"></button>
+    </form>
+  </div>
+</div>
+<script src="/static/common.js"></script>
+<script>
+(async () => {
+  const { t, api } = P;
+  document.title = t('product');
+  document.getElementById('title').textContent = t('login_title');
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  const h = await (await fetch('/health')).json();
+  if (!h.setup) location.href = '/setup';
+  document.getElementById('f').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const err = document.getElementById('err');
+    try {
+      await api('POST', '/api/login', { password: document.getElementById('pw').value });
+      location.href = '/admin';
+    } catch (e) {
+      err.textContent = e.status === 429 ? t('locked_wait', { n: e.body.wait_sec }) : t('wrong_password');
+    }
+  });
+})();
+</script>
+</body>
+</html>
