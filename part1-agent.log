@@ -1,0 +1,7 @@
+2026-12-03T13:36:04.820Z service started, version 0.2.0
+2026-12-03T13:36:04.822Z platform ready
+2026-12-03T13:36:04.822Z agent ready, paired=true
+2026-12-03T13:36:06.979Z unlock secrets updated from server
+2026-12-03T13:36:11.666Z DisallowRun: 0 program(s)
+2026-12-03T13:36:11.666Z internet for the child: on
+2026-12-03T13:36:11.666Z first tick done, locked=false

@@ -1,0 +1,21 @@
+ok   sddl 
+ok   dpapi roundtrip 230 bytes
+ok   secret store 
+ok   pipe roundtrip with pid check \\.\pipe\PCParentControl-756ada2222f025ff
+ok   hosts block on a copy 
+ok   clock 2026-12-03T13:36:07.288Z
+ok   ui language En
+..   active_session
+ok   active_session Some(2)
+..   session_user_sid
+ok   session_user_sid None
+..   processes_in_session
+ok   processes_in_session 36 processes
+..   current user + admin check
+ok   current_user_sid Some("S-1-5-21-2315611937-1800655502-2561009274-500")
+ok   is_local_admin(me) Some(true)
+..   accounts
+ok   accounts [("kidtest", false)]
+ok   firewall rule created 
+ok   firewall rule removed 
+SELFTEST PASSED

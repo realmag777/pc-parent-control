@@ -1,0 +1,11 @@
+ok   settings file
+ok   pairing key
+ok   program file intact
+ok   backup copy
+ok   service registered
+ok   service running
+ok   service starts automatically
+ok   service restarts on failure
+ok   no debugger hijack
+ok   runs in Safe Mode
+ok   guardian task

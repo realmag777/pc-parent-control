@@ -1,0 +1,6 @@
+ok   Tell the server
+ok   Remove the guardian task
+ok   Remove the service
+ok   Restore the child's account settings
+ok   Remove site, program and internet blocks
+ok   Remove files

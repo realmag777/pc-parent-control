@@ -1,0 +1,9 @@
+ok   Pair with the server
+ok   Create the child's account
+ok   Copy program files
+ok   Protect the data folder
+ok   Save settings
+ok   Register the service
+ok   Schedule the guardian
+ok   Apply protections to the child's account
+ok   Start the service

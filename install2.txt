@@ -1,0 +1,7 @@
+ok   Pair with the server
+ok   Copy program files
+ok   Protect the data folder
+ok   Save settings
+ok   Register the service
+ok   Schedule the guardian
+ok   Start the service

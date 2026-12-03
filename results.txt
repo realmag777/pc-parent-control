@@ -1,0 +1,133 @@
+ok   server up 
+ok   install exit 0 
+ok   verify exit 0 (service, recovery, guardian task, Safe Mode) 
+ok   child account created 
+ok   child account is not an administrator 
+ok   device online 
+ok   Task Manager disabled in the child's hive 
+ok   selftest on real Windows (incl. firewall rule for the child) 
+ok   guardian restored the start type 
+ok   guardian repair reached the parent 
+ok   service removed 
+ok   program files removed 
+ok   planned uninstall logged, no tamper alert 
+ok   child's hive restored on uninstall 
+ok   install (everyone) exit 0 
+ok   lock wall process runs in the user session 
+ok   PC reports locked 
+ok   lock wall connected to the service 
+ok   PC reports unlocked 
+
+===== install1.txt (last 40 lines) =====
+ok   Pair with the server
+ok   Create the child's account
+ok   Copy program files
+ok   Protect the data folder
+ok   Save settings
+ok   Register the service
+ok   Schedule the guardian
+ok   Apply protections to the child's account
+ok   Start the service
+
+===== install2.txt (last 40 lines) =====
+ok   Pair with the server
+ok   Copy program files
+ok   Protect the data folder
+ok   Save settings
+ok   Register the service
+ok   Schedule the guardian
+ok   Start the service
+
+===== part1-agent.log (last 40 lines) =====
+2026-12-03T13:36:04.820Z service started, version 0.2.0
+2026-12-03T13:36:04.822Z platform ready
+2026-12-03T13:36:04.822Z agent ready, paired=true
+2026-12-03T13:36:06.979Z unlock secrets updated from server
+2026-12-03T13:36:11.666Z DisallowRun: 0 program(s)
+2026-12-03T13:36:11.666Z internet for the child: on
+2026-12-03T13:36:11.666Z first tick done, locked=false
+
+===== part1-guardian.log (last 40 lines) =====
+2026-12-03T13:36:15.489Z service_disabled: repaired=true
+
+===== part1-install.log (last 40 lines) =====
+2026-12-03T13:36:04.349Z Copy program files: ok
+2026-12-03T13:36:04.351Z Protect the data folder: ok
+2026-12-03T13:36:04.548Z Save settings: ok
+2026-12-03T13:36:04.550Z Register the service: ok
+2026-12-03T13:36:04.736Z Schedule the guardian: ok
+2026-12-03T13:36:04.776Z Apply protections to the child's account: ok
+2026-12-03T13:36:05.070Z Start the service: ok
+
+===== part2-agent.log (last 40 lines) =====
+2026-12-03T13:36:41.915Z service started, version 0.2.0
+2026-12-03T13:36:41.916Z platform ready
+2026-12-03T13:36:41.917Z agent ready, paired=true
+2026-12-03T13:36:41.974Z unlock secrets updated from server
+2026-12-03T13:36:41.974Z first tick done, locked=true
+
+===== part2-install.log (last 40 lines) =====
+2026-12-03T13:36:41.795Z Copy program files: ok
+2026-12-03T13:36:41.797Z Protect the data folder: ok
+2026-12-03T13:36:41.839Z Save settings: ok
+2026-12-03T13:36:41.841Z Register the service: ok
+2026-12-03T13:36:41.889Z Schedule the guardian: ok
+2026-12-03T13:36:41.914Z Start the service: ok
+
+===== processes.txt (last 40 lines) =====
+
+  Id SessionId ProcessName
+  -- --------- -----------
+6284         2 pc-parent-control
+9560         0 pc-parent-control
+
+
+
+===== selftest.txt (last 40 lines) =====
+ok   sddl 
+ok   dpapi roundtrip 230 bytes
+ok   secret store 
+ok   pipe roundtrip with pid check \\.\pipe\PCParentControl-756ada2222f025ff
+ok   hosts block on a copy 
+ok   clock 2026-12-03T13:36:07.288Z
+ok   ui language En
+..   active_session
+ok   active_session Some(2)
+..   session_user_sid
+ok   session_user_sid None
+..   processes_in_session
+ok   processes_in_session 36 processes
+..   current user + admin check
+ok   current_user_sid Some("S-1-5-21-2315611937-1800655502-2561009274-500")
+ok   is_local_admin(me) Some(true)
+..   accounts
+ok   accounts [("kidtest", false)]
+ok   firewall rule created 
+ok   firewall rule removed 
+SELFTEST PASSED
+
+===== server.err (last 40 lines) =====
+
+===== server.log (last 40 lines) =====
+PC Parent Control server on 127.0.0.1:8300
+
+===== uninstall1.txt (last 40 lines) =====
+ok   Tell the server
+ok   Remove the guardian task
+ok   Remove the service
+ok   Restore the child's account settings
+ok   Remove site, program and internet blocks
+ok   Remove files
+
+===== verify1.txt (last 40 lines) =====
+ok   settings file
+ok   pairing key
+ok   program file intact
+ok   backup copy
+ok   service registered
+ok   service running
+ok   service starts automatically
+ok   service restarts on failure
+ok   no debugger hijack
+ok   runs in Safe Mode
+ok   guardian task
