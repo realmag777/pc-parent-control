@@ -8,8 +8,14 @@ $ErrorActionPreference = 'Continue'
 $script:fails = 0
 $out = Join-Path $PWD 'e2e-out'
 New-Item -ItemType Directory -Force $out | Out-Null
+# Each result goes to the console, results.txt (published to the ci-results branch),
+# the run summary, and an error annotation when it fails (both public, no sign-in).
 function Check([string]$name, [bool]$ok, [string]$info = '') {
-  if ($ok) { Write-Host "  ok   $name $info" } else { Write-Host "  FAIL $name $info"; $script:fails++ }
+  $line = if ($ok) { "ok   $name $info" } else { "FAIL $name $info" }
+  Write-Host "  $line"
+  Add-Content (Join-Path $out 'results.txt') $line
+  if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY "- $(if ($ok) { 'OK' } else { '**FAIL**' }) $name $info" }
+  if (-not $ok) { Write-Host "::error title=windows-e2e::$name $info"; $script:fails++ }
 }
 function Api([string]$m, [string]$p, $body = $null) {
   $req = @{ Method = $m; Uri = "http://127.0.0.1:8300/admin/api/$p"; Headers = @{ Authorization = 'Bearer ci-token' }; ContentType = 'application/json' }
@@ -91,6 +97,11 @@ Check 'PC reports unlocked' (WaitFor { -not ((Api GET status).children[0].device
 & $Exe uninstall | Out-Null
 
 Copy-Item "$env:ProgramData\Blocker\*.log" $out -ErrorAction SilentlyContinue
+# Tails of every log into results.txt, so a failure can be read without the raw log.
+foreach ($f in Get-ChildItem $out -File | Where-Object { $_.Extension -in '.log', '.err', '.txt' -and $_.Name -ne 'results.txt' }) {
+  Add-Content (Join-Path $out 'results.txt') "`n===== $($f.Name) (last 40 lines) ====="
+  Get-Content $f.FullName -Tail 40 | Add-Content (Join-Path $out 'results.txt')
+}
 Stop-Process -Id $srv.Id -ErrorAction SilentlyContinue
 Write-Host "windows-e2e: $script:fails failure(s)"
 exit $script:fails

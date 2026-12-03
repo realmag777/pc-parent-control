@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -9,7 +10,7 @@ jobs:
     name: Rust core tests + Windows build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Toolchain
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq gcc-mingw-w64-x86-64
@@ -31,8 +32,8 @@ jobs:
     name: Server tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - working-directory: server
@@ -42,7 +43,7 @@ jobs:
     name: End-to-end (server + sim agent, Docker)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -t blocker-builder:dev -f tools/docker/builder.Dockerfile tools/docker
       - run: docker compose -f e2e/docker-compose.yml up --build --abort-on-container-exit --exit-code-from runner
 
@@ -51,9 +52,11 @@ jobs:
     needs: [agent, server]
     runs-on: windows-latest
     timeout-minutes: 30
+    permissions:
+      contents: write   # publishes results to the ci-results branch
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - uses: actions/download-artifact@v4
@@ -68,3 +71,22 @@ jobs:
         with:
           name: windows-e2e-output
           path: e2e-out
+      # Results, log tails and the real lock-screen screenshot on a public branch, so
+      # they can be read without signing in (raw logs and artifacts need a login).
+      - name: Publish results to the ci-results branch
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'ci-results'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item e2e-out\* $dir -Recurse -ErrorAction SilentlyContinue
+          Remove-Item bin, e2e-out -Recurse -Force -ErrorAction SilentlyContinue
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout --orphan ci-results
+          git rm -rf --quiet .
+          Copy-Item "$dir\*" . -Recurse
+          "# CI results`n`nRun $env:GITHUB_RUN_ID, commit $env:GITHUB_SHA. See results.txt and the screenshots." | Out-File -Encoding utf8 README.md
+          git add -A
+          git commit --quiet -m "Windows e2e results, run $env:GITHUB_RUN_ID"
+          git push --force --quiet origin ci-results
