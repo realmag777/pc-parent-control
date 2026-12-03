@@ -24,22 +24,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "blocker"
-version = "0.2.0"
-dependencies = [
- "base64",
- "getrandom",
- "hmac",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "ureq",
- "windows-service",
- "windows-sys 0.59.0",
-]
-
-[[package]]
 name = "cc"
 version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -280,6 +264,22 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "pc-parent-control"
+version = "0.2.0"
+dependencies = [
+ "base64",
+ "getrandom",
+ "hmac",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "ureq",
+ "windows-service",
+ "windows-sys 0.59.0",
+]
 
 [[package]]
 name = "percent-encoding"

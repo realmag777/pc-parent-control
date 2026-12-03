@@ -402,7 +402,7 @@ pub fn guardian_task_exists() -> bool {
 }
 
 pub fn create_guardian_task() -> Result<(), String> {
-    let tmp = std::env::temp_dir().join(format!("blocker-task-{}.xml", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("pcpc-task-{}.xml", std::process::id()));
     let mut bytes = vec![0xFF, 0xFE]; // UTF-16 LE BOM; schtasks /XML needs UTF-16
     for u in guardian_task_xml().encode_utf16() {
         bytes.extend_from_slice(&u.to_le_bytes());

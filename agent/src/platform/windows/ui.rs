@@ -1,4 +1,4 @@
-//! The lock wall, running as `blocker ui --pipe NAME` in the child's session
+//! The lock wall, running as `pc-parent-control ui --pipe NAME` in the child's session
 //! (started by the service). Plain Win32, one window per monitor.
 //!
 //! Behaviour follows docs/vigil-port/server-ui.md §9: pixel-exact topmost windows
@@ -8,7 +8,7 @@
 //! "Shut down" button with confirmation. The code field sends the typed code to
 //! the service, which checks it — the UI never sees any secret.
 //!
-//! `blocker ui --demo <reason> …` renders the wall without a service (screenshots
+//! `pc-parent-control ui --demo <reason> …` renders the wall without a service (screenshots
 //! under Wine); it never installs the keyboard filter or hides the taskbar.
 
 use std::cell::RefCell;
@@ -304,7 +304,7 @@ unsafe fn child(class: &str, text: &str, style: u32, id: i32, parent: HWND, r: &
 fn create_windows(lang: Lang, demo: bool) -> Ui {
     unsafe {
         let hinst = GetModuleHandleW(null());
-        let cls = wide("BlockerWall");
+        let cls = wide("PCParentControlWall");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW,

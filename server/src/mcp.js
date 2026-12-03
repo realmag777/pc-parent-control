@@ -79,7 +79,7 @@ function parseWindows(v) {
 }
 const DAY_NAMES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
-const server = new McpServer({ name: 'parental-control', version: '0.2.0' });
+const server = new McpServer({ name: 'pc-parent-control', version: '0.2.0' });
 const childArg = z.string().optional().describe('child name or id; optional when there is only one child');
 
 server.tool('get_status', 'Who is locked or open right now, time used today, minutes left, computers online.',
@@ -177,5 +177,5 @@ server.tool('add_computer', 'Get a one-time code (valid 10 minutes) to type in t
 
 (async () => {
   await server.connect(new StdioServerTransport());
-  console.error(`parental-control MCP ready (${CONTROL_URL})`);
+  console.error(`pc-parent-control MCP ready (${CONTROL_URL})`);
 })();

@@ -3,8 +3,8 @@
 services:
   server:
     build: .
-    image: parental-control-server:local
-    container_name: pc-blocker-server
+    image: pc-parent-control-server:local
+    container_name: pc-parent-control
     ports:
       - "127.0.0.1:8300:8300"
     environment:

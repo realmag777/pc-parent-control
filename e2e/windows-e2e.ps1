@@ -2,8 +2,8 @@
 # windows-latest). Never run this on a PC someone uses: it installs the service,
 # creates a local account and locks the screen.
 #
-#   pwsh -File e2e/windows-e2e.ps1 -Exe bin\blocker.exe
-param([string]$Exe = "bin\blocker.exe")
+#   pwsh -File e2e/windows-e2e.ps1 -Exe bin\pc-parent-control.exe
+param([string]$Exe = "bin\pc-parent-control.exe")
 $ErrorActionPreference = 'Continue'
 $script:fails = 0
 $out = Join-Path $PWD 'e2e-out'
@@ -30,7 +30,7 @@ $Exe = (Resolve-Path $Exe).Path
 
 # --- server -----------------------------------------------------------------------
 $env:ADMIN_TOKEN = 'ci-token'; $env:HOST = '127.0.0.1'; $env:PORT = '8300'; $env:TIMEZONE = 'Europe/Madrid'
-$env:DATA_DIR = Join-Path $env:RUNNER_TEMP 'blocker-data'
+$env:DATA_DIR = Join-Path $env:RUNNER_TEMP 'pcpc-data'
 $srv = Start-Process node -ArgumentList 'server/src/server.js' -PassThru -RedirectStandardOutput "$out\server.log" -RedirectStandardError "$out\server.err"
 Check 'server up' (WaitFor { (Invoke-RestMethod http://127.0.0.1:8300/health).ok })
 $child = Api POST children @{ name = 'Kid' }
@@ -39,7 +39,7 @@ $child = Api POST children @{ name = 'Kid' }
 Write-Host '== part 1: install with a new child account =='
 $code = (Api POST pairing @{ child_id = $child.id; device_name = 'CI one' }).code
 # Windows Server (the CI image) refuses blank passwords for new accounts.
-$env:BLOCKER_CHILD_PASSWORD = 'Kid-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!a1'
+$env:PCPC_CHILD_PASSWORD = 'Kid-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!a1'
 & $Exe install --server http://127.0.0.1:8300 --code $code --create-child kidtest *>&1 | Tee-Object "$out\install1.txt"
 Check 'install exit 0' ($LASTEXITCODE -eq 0)
 & $Exe verify | Tee-Object "$out\verify1.txt"
@@ -58,15 +58,15 @@ Check "Task Manager disabled in the child's hive" ($tm -eq 1)
 & $Exe selftest "$env:RUNNER_TEMP\st" --sessions --firewall $kid.SID.Value | Tee-Object "$out\selftest.txt"
 Check 'selftest on real Windows (incl. firewall rule for the child)' ($LASTEXITCODE -eq 0)
 
-Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\BlockerAgent' -Name Start -Value 4
-schtasks /Run /TN "Blocker Guardian" | Out-Null
-Check 'guardian restored the start type' (WaitFor { (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\BlockerAgent').Start -eq 2 } 90)
+Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\PCParentControl' -Name Start -Value 4
+schtasks /Run /TN "PC Parent Control Guardian" | Out-Null
+Check 'guardian restored the start type' (WaitFor { (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\PCParentControl').Start -eq 2 } 90)
 Check 'guardian repair reached the parent' (WaitFor { (Api GET 'events?alerts=1').events | Where-Object { $_.type -eq 'tamper_guardian_repaired' } } 120)
 
-Get-ChildItem "$env:ProgramData\Blocker\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\part1-$($_.Name)" }
+Get-ChildItem "$env:ProgramData\PC Parent Control\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\part1-$($_.Name)" }
 & $Exe uninstall | Tee-Object "$out\uninstall1.txt"
-Check 'service removed' ($null -eq (Get-Service BlockerAgent -ErrorAction SilentlyContinue))
-Check 'program files removed' (-not (Test-Path "$env:ProgramFiles\Blocker"))
+Check 'service removed' ($null -eq (Get-Service PCParentControl -ErrorAction SilentlyContinue))
+Check 'program files removed' (-not (Test-Path "$env:ProgramFiles\PC Parent Control"))
 Check 'planned uninstall logged, no tamper alert' (WaitFor {
   $ev = (Api GET 'events').events
   ($ev | Where-Object type -eq 'agent_uninstalled') -and -not ($ev | Where-Object type -eq 'tamper_service_stopped')
@@ -81,14 +81,14 @@ Write-Host '== part 2: install for everyone, lock, screenshot the wall =='
 $code = (Api POST pairing @{ child_id = $child.id; device_name = 'CI two' }).code
 & $Exe install --server http://127.0.0.1:8300 --code $code --no-taskmgr --no-shortcuts *>&1 | Tee-Object "$out\install2.txt"
 Check 'install (everyone) exit 0' ($LASTEXITCODE -eq 0)
-Check 'lock wall process runs in the user session' (WaitFor { Get-Process blocker -ErrorAction SilentlyContinue | Where-Object SessionId -ne 0 } 30)
+Check 'lock wall process runs in the user session' (WaitFor { Get-Process pc-parent-control -ErrorAction SilentlyContinue | Where-Object SessionId -ne 0 } 30)
 # Keep the lock well under 60 s: after 60 s without a visible wall the service logs
 # the session off by design, and here that is the runner's own session.
 Api POST "children/$($child.id)/lock" @{ on = $true } | Out-Null
 $locked = WaitFor { ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 30
 Check 'PC reports locked' $locked
 Start-Sleep 4
-Check 'lock wall connected to the service' (-not (Select-String -Path "$env:ProgramData\Blocker\agent.log" -Pattern 'lock wall exited|did not connect' -Quiet))
+Check 'lock wall connected to the service' (-not (Select-String -Path "$env:ProgramData\PC Parent Control\agent.log" -Pattern 'lock wall exited|did not connect' -Quiet))
 try {
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
@@ -98,13 +98,13 @@ try {
   $bmp.Save("$out\wall-real-windows.png")
   Write-Host "  screenshot saved"
 } catch { Write-Host "  (no screenshot: $_)" }
-Get-Process blocker -ErrorAction SilentlyContinue | Format-Table Id, SessionId, ProcessName | Out-String | Add-Content "$out\processes.txt"
+Get-Process pc-parent-control -ErrorAction SilentlyContinue | Format-Table Id, SessionId, ProcessName | Out-String | Add-Content "$out\processes.txt"
 Api POST "children/$($child.id)/lock" @{ on = $false } | Out-Null
 Check 'PC reports unlocked' (WaitFor { -not ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 30)
-Get-ChildItem "$env:ProgramData\Blocker\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\part2-$($_.Name)" }
+Get-ChildItem "$env:ProgramData\PC Parent Control\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\part2-$($_.Name)" }
 & $Exe uninstall | Out-Null
 
-Copy-Item "$env:ProgramData\Blocker\*.log" $out -ErrorAction SilentlyContinue
+Copy-Item "$env:ProgramData\PC Parent Control\*.log" $out -ErrorAction SilentlyContinue
 # Tails of every log into results.txt, so a failure can be read without the raw log.
 foreach ($f in Get-ChildItem $out -File | Where-Object { $_.Extension -in '.log', '.err', '.txt' -and $_.Name -ne 'results.txt' }) {
   Add-Content (Join-Path $out 'results.txt') "`n===== $($f.Name) (last 40 lines) ====="

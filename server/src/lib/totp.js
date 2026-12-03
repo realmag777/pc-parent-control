@@ -61,7 +61,7 @@ function newSecret() {
   return base32Encode(crypto.randomBytes(20));
 }
 
-function otpauthUri(secretB32, label = 'parent', issuer = 'ParentalControl') {
+function otpauthUri(secretB32, label = 'parent', issuer = 'PC Parent Control') {
   return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(label)}` +
     `?secret=${secretB32}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

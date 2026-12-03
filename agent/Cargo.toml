@@ -1,16 +1,16 @@
 [package]
-name = "blocker"
+name = "pc-parent-control"
 version = "0.2.0"
 edition = "2021"
 description = "Parental screen-time control for Windows: agent, lock wall, installer"
 license = "MIT"
 
 [lib]
-name = "blocker"
+name = "pcpc"
 path = "src/lib.rs"
 
 [[bin]]
-name = "blocker"
+name = "pc-parent-control"
 path = "src/main.rs"
 
 [dependencies]

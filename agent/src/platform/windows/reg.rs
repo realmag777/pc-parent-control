@@ -133,7 +133,7 @@ impl UserHive {
         }
         enable_privilege("SeBackupPrivilege");
         enable_privilege("SeRestorePrivilege");
-        let name = format!("Blocker_{}_{}", std::process::id(), crate::core::agent::random_id());
+        let name = format!("PCPC_{}_{}", std::process::id(), crate::core::agent::random_id());
         let rc = unsafe { RegLoadKeyW(HKEY_USERS, wide(&name).as_ptr(), wide(&ntuser.to_string_lossy()).as_ptr()) };
         if rc != ERROR_SUCCESS {
             return Err(format!("RegLoadKey {}: {rc}", ntuser.display()));

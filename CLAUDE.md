@@ -1,4 +1,6 @@
-# claude-windows-blocker — parental screen-time control for Windows
+# PC Parent Control — parental screen-time control for Windows
+
+(Local folder: `claude-windows-blocker`; public repo: https://github.com/realmag777/pc-parent-control.)
 
 Purpose (do not change the framing): **parental control on the parent's own PC.** The
 owner (Ross) installs the agent on his child's computer to limit screen time by a weekly
@@ -28,7 +30,7 @@ Read first after a context reset: `PROGRESS.md`, then `docs/design.md`.
 ## Layout
 | Path | What |
 |---|---|
-| `agent/` | Rust crate `blocker` (lib + bin). `src/core/` = all logic (Linux-testable), `src/platform/` = `sim` (tests), `windows` (phase B+) |
+| `agent/` | Rust package `pc-parent-control` (lib `pcpc` + bin `pc-parent-control`). `src/core/` = all logic (Linux-testable), `src/platform/` = `sim` (tests), `windows` (phase B+) |
 | `server/` | Node 24 control server, zero npm deps (`node:sqlite`, `node:http`); `test/` = `node --test` |
 | `shared/` | test vectors both sides must pass (`decision-vectors.json`) |
 | `e2e/` | Docker Compose stand: server + sim agent + runner (`run.mjs`) |
@@ -38,21 +40,21 @@ Read first after a context reset: `PROGRESS.md`, then `docs/design.md`.
 ## Commands (from the repo root, Git Bash; `MSYS_NO_PATHCONV=1` keeps paths intact)
 ```bash
 # builder image (once)
-docker build -t blocker-builder:dev -f tools/docker/builder.Dockerfile tools/docker
+docker build -t pcpc-builder:dev -f tools/docker/builder.Dockerfile tools/docker
 # Rust unit tests
-MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -v blocker-cargo:/usr/local/cargo/registry -v blocker-target:/src/agent/target -w /src/agent blocker-builder:dev cargo test
+MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -v pcpc-cargo:/usr/local/cargo/registry -v pcpc-target:/src/agent/target -w /src/agent pcpc-builder:dev cargo test
 # Windows exe (cross-compiled)
-MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -v blocker-cargo:/usr/local/cargo/registry -v blocker-target:/src/agent/target -w /src/agent blocker-builder:dev cargo build --release --target x86_64-pc-windows-gnu
+MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -v pcpc-cargo:/usr/local/cargo/registry -v pcpc-target:/src/agent/target -w /src/agent pcpc-builder:dev cargo build --release --target x86_64-pc-windows-gnu
 # server tests
 MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src" -w /src/server node:24-alpine node --test "test/*.test.js"
 # end-to-end with the sim agent (then: docker compose -f e2e/docker-compose.yml down -v)
 docker compose -f e2e/docker-compose.yml up --build --abort-on-container-exit --exit-code-from runner
 ```
 More stands (all in Docker):
-- `tools/wine/`: `docker build -t blocker-wine:dev tools/wine`, then run the image on `e2e/artifacts/blocker.exe` → selftest + wall/setup screenshots.
+- `tools/wine/`: `docker build -t pcpc-wine:dev tools/wine`, then run the image on `e2e/artifacts/pc-parent-control.exe` → selftest + wall/setup screenshots.
 - `e2e/docker-compose.wine.yml`: the real exe installed under Wine against the real server.
 - `e2e/docker-compose.panel.yml`: server on 127.0.0.1:8310 + sim agent on :7071 for panel checks in the browser pane; `e2e/mcp-test.mjs` runs the MCP server through the official client on that stand.
 - `bash e2e/qr-check.sh`: QR encoder decoded by zbarimg.
 
-The target dir and cargo cache live in Docker volumes (`blocker-target`, `blocker-cargo`),
+The target dir and cargo cache live in Docker volumes (`pcpc-target`, `pcpc-cargo`),
 not on D:. The host's own Rust toolchain is not used (it lacks `as.exe`).

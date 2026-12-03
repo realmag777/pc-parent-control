@@ -1,6 +1,6 @@
-# Deploy
+# Deploy PC Parent Control
 
-Three parts: the **server** on your VPS (panel + API, behind HTTPS), **blocker.exe**
+Three parts: the **server** on your VPS (panel + API, behind HTTPS), **pc-parent-control.exe**
 on the child's Windows PC, and optionally the **MCP server** for your AI agent.
 
 ## 1. Server (VPS)
@@ -31,7 +31,7 @@ pass `X-Forwarded-For` and `X-Forwarded-Proto`).
 Data lives in the Docker volume `pcdata` (one SQLite file). Backup:
 
 ```bash
-docker run --rm -v server_pcdata:/d -v "$PWD":/b alpine cp /d/blocker.sqlite /b/blocker-$(date +%F).sqlite
+docker run --rm -v server_pcdata:/d -v "$PWD":/b alpine cp /d/pc-parent-control.sqlite /b/pc-parent-control-$(date +%F).sqlite
 ```
 
 ## 2. First run of the panel
@@ -50,7 +50,7 @@ Its 6-digit code also unlocks the PC offline, and each code works once.
 
 1. Panel → **Now** → **+ Add computer** → give it a name → you get an 8-digit code
    (valid 10 minutes).
-2. Copy `blocker.exe` to the child's PC (USB stick, download, anything) and
+2. Copy `pc-parent-control.exe` to the child's PC (USB stick, download, anything) and
    double-click it. Windows asks for administrator rights (UAC): enter yours.
 3. Wizard:
    - **Step 1**: server address (`kids.example.com`) and the code.
@@ -64,14 +64,14 @@ Its 6-digit code also unlocks the PC offline, and each code works once.
 Your own Windows account is never locked (only the child's account is).
 
 ### Updating, re-pairing, removing
-Run the new `blocker.exe` as administrator → menu: **Update / repair**, **Pair again**,
+Run the new `pc-parent-control.exe` as administrator → menu: **Update / repair**, **Pair again**,
 **Uninstall**. Or from an administrator command prompt:
 
 ```bat
-blocker.exe repair
-blocker.exe repair --code 12345678
-blocker.exe uninstall
-blocker.exe verify
+pc-parent-control.exe repair
+pc-parent-control.exe repair --code 12345678
+pc-parent-control.exe uninstall
+pc-parent-control.exe verify
 ```
 
 ## 4. Everyday control
@@ -118,6 +118,6 @@ Tools: `get_status`, `lock_computer`, `unlock_for`, `add_time`, `back_to_schedul
 
 ## 7. Troubleshooting
 
-On the PC (readable by administrators): `C:\ProgramData\Blocker\agent.log`,
-`install.log`, `guardian.log`. `blocker.exe verify` lists every check.
+On the PC (readable by administrators): `C:\ProgramData\PC Parent Control\agent.log`,
+`install.log`, `guardian.log`. `pc-parent-control.exe verify` lists every check.
 On the server: `docker compose logs -f`.

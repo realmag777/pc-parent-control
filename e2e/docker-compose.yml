@@ -1,6 +1,6 @@
 # End-to-end stand: server + sim agent + test runner. Nothing runs on the host.
 # Run: docker compose -f e2e/docker-compose.yml up --build --abort-on-container-exit --exit-code-from runner
-name: blocker-e2e
+name: pcpc-e2e
 services:
   server:
     build: ../server
@@ -15,7 +15,7 @@ services:
       context: ..
       dockerfile: e2e/agent.Dockerfile
     # The agent reaches the server through the runner's switchable proxy.
-    command: ["blocker", "sim", "--server", "http://runner:8399", "--data", "/agentdata", "--control", "0.0.0.0:7070", "--session"]
+    command: ["pc-parent-control", "sim", "--server", "http://runner:8399", "--data", "/agentdata", "--control", "0.0.0.0:7070", "--session"]
     volumes:
       - agentdata:/agentdata
     restart: always

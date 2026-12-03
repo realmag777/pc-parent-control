@@ -16,7 +16,7 @@ const PORT = Number(process.env.PORT || 8300);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 
-const db = open(path.join(DATA_DIR, 'blocker.sqlite'));
+const db = open(path.join(DATA_DIR, 'pc-parent-control.sqlite'));
 
 if (process.env.ADMIN_PASSWORD && !db.cfg('password_hash')) {
   db.setCfg('password_hash', auth.hashPassword(process.env.ADMIN_PASSWORD));
@@ -31,6 +31,6 @@ const server = createApp({
   trustProxy: process.env.TRUST_PROXY === '1',
 });
 
-server.listen(PORT, HOST, () => console.log(`parental-control server on ${HOST}:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`PC Parent Control server on ${HOST}:${PORT}`));
 
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.close(() => process.exit(0)));

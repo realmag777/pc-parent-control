@@ -5,7 +5,7 @@
 
   const STR = {
     ru: {
-      product: 'Родительский контроль', setup_title: 'Первый запуск', setup_hint: 'Задайте пароль от этой панели и основные данные. Остальное настроите потом.',
+      product: 'PC Parent Control', setup_title: 'Первый запуск', setup_hint: 'Задайте пароль от этой панели и основные данные. Остальное настроите потом.',
       password: 'Пароль панели (не короче 8 символов)', password2: 'Ещё раз пароль', timezone: 'Часовой пояс', child_name: 'Имя ребёнка',
       emergency: 'Аварийный код (4–12 цифр)', emergency_hint: 'Вводится прямо на экране блокировки и работает даже без интернета. Можно продиктовать по телефону.',
       start: 'Начать', login_title: 'Вход', login: 'Войти', wrong_password: 'Неверный пароль', locked_wait: 'Слишком много попыток. Подождите {n} с.',
@@ -32,7 +32,7 @@
       min: 'мин', h: 'ч', error: 'Ошибка: {e}', alerts: 'Тревоги',
     },
     en: {
-      product: 'Parental control', setup_title: 'First run', setup_hint: 'Set the panel password and the basics. Everything else can wait.',
+      product: 'PC Parent Control', setup_title: 'First run', setup_hint: 'Set the panel password and the basics. Everything else can wait.',
       password: 'Panel password (8+ characters)', password2: 'Password again', timezone: 'Time zone', child_name: "Child's name",
       emergency: 'Emergency code (4–12 digits)', emergency_hint: 'Typed on the lock screen; works even without internet. You can dictate it by phone.',
       start: 'Start', login_title: 'Sign in', login: 'Sign in', wrong_password: 'Wrong password', locked_wait: 'Too many attempts. Wait {n} s.',

@@ -1,4 +1,4 @@
-# pc-parent-control — screen-time control for a child's Windows PC
+# PC Parent Control — screen-time control for a child's Windows PC
 
 [![ci](https://github.com/realmag777/pc-parent-control/actions/workflows/ci.yml/badge.svg)](https://github.com/realmag777/pc-parent-control/actions/workflows/ci.yml)
 
@@ -60,7 +60,7 @@ Parent's panel:
 ## How it fits together
 
 ```
- parent's phone ──HTTPS──► server (VPS, Docker)  ◄──HTTPS, HMAC-signed── blocker.exe service (SYSTEM)
+ parent's phone ──HTTPS──► server (VPS, Docker)  ◄──HTTPS, HMAC-signed── pc-parent-control.exe (service, SYSTEM)
  AI agent ── MCP (stdio) ──► admin API             panel, journal, SQLite        │ named pipe (SYSTEM-owned)
                                                                                  ▼
                                                                 lock screen in the child's session
@@ -68,7 +68,7 @@ Parent's panel:
 
 | Part | Tech | Where |
 |---|---|---|
-| `agent/` — `blocker.exe`: service, lock screen, setup wizard, guardian | Rust; all logic in a platform-independent core | child's PC |
+| `agent/` — `pc-parent-control.exe`: service, lock screen, setup wizard, guardian | Rust; all logic in a platform-independent core | child's PC |
 | `server/` — device API, admin API, panel, journal | Node 24, **no npm dependencies** (`node:sqlite`, `node:http`) | parent's VPS |
 | `server/src/mcp.js` — 12 tools for an AI agent | MCP SDK | wherever the agent runs |
 
@@ -76,13 +76,13 @@ Parent's panel:
 
 [DEPLOY.md](DEPLOY.md): server with Docker + Caddy (HTTPS), first run of the panel,
 installing on the child's PC, MCP setup, known limits. Releases are built with
-`bash tools/release.sh` into `out/deploy-blocker/deploy-<version>/`.
+`bash tools/release.sh` into `out/deploy-pc-parent-control/deploy-<version>/`.
 
 ## For developers and AI coding agents
 
 Read in this order:
 
-1. [CLAUDE.md](CLAUDE.md) — rules (never run the blocker on a PC someone uses; all builds
+1. [CLAUDE.md](CLAUDE.md) — rules (never run the program on a PC someone uses; all builds
    and tests in Docker), repository layout, every build/test command.
 2. [PROGRESS.md](PROGRESS.md) — what is done, what is verified and how, open questions.
 3. [docs/design.md](docs/design.md) — architecture, decision order, what differs from vigil.

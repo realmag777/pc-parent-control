@@ -1,6 +1,6 @@
 # Real Windows exe under Wine against the real server.
 # Run: docker compose -f e2e/docker-compose.wine.yml up --build --abort-on-container-exit --exit-code-from wine
-name: blocker-wine-e2e
+name: pcpc-wine-e2e
 services:
   server:
     build: ../server
@@ -11,7 +11,7 @@ services:
     tmpfs:
       - /data:uid=1000,gid=1000
   wine:
-    image: blocker-wine:dev
+    image: pcpc-wine:dev
     entrypoint: ["bash", "/e2e/wine-install.sh"]
     volumes:
       - ./artifacts:/out:ro

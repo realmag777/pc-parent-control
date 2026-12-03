@@ -11,12 +11,12 @@ Prior-art survey: `docs/prior-art.md`.
 
 | Part | Tech | Runs where |
 |---|---|---|
-| `blocker.exe` | Rust, one exe, subcommands | child's PC |
+| `pc-parent-control.exe` | Rust, one exe, subcommands | child's PC |
 | control server | Node 24, zero npm deps, `node:sqlite`, `node:http` | parent's VPS, Docker, behind an HTTPS proxy |
 | admin panel | static HTML + vanilla JS served by the server | parent's browser / phone |
 | MCP server | Node, `@modelcontextprotocol/sdk`, calls the admin API | wherever the parent's agent runs |
 
-### `blocker.exe` subcommands
+### `pc-parent-control.exe` subcommands
 
 | Subcommand | Who starts it | Job |
 |---|---|---|

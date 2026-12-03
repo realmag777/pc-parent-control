@@ -1,7 +1,7 @@
 //! Managed block in the Windows hosts file for blocked sites.
 
-pub const BEGIN: &str = "# >>> parental-control blocklist (managed) >>>";
-pub const END: &str = "# <<< parental-control blocklist (managed) <<<";
+pub const BEGIN: &str = "# >>> PC Parent Control blocklist (managed) >>>";
+pub const END: &str = "# <<< PC Parent Control blocklist (managed) <<<";
 
 /// Turn "https://www.YouTube.com/watch" into "youtube.com"; None if not a host.
 pub fn normalize_site(raw: &str) -> Option<String> {

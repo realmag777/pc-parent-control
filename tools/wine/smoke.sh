@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Usage (in the container): /smoke.sh /bin/blocker.exe /out
+# Usage (in the container): /smoke.sh /bin/pc-parent-control.exe /out
 set -u
-EXE=${1:-/bin/blocker.exe}
+EXE=${1:-/bin/pc-parent-control.exe}
 OUT=${2:-/out}
 mkdir -p "$OUT"
 export DISPLAY=:99
@@ -31,7 +31,7 @@ shot ru_RU.UTF-8 ru-warn   --demo none --warn 5
 
 echo "== setup wizard screenshots =="
 setup_shot() { # lang page
-  BLOCKER_ASSUME_ADMIN=1 LANG=$1 LC_ALL=$1 $WINE "$EXE" setup --page "$2" >/dev/null 2>&1 &
+  PCPC_ASSUME_ADMIN=1 LANG=$1 LC_ALL=$1 $WINE "$EXE" setup --page "$2" >/dev/null 2>&1 &
   local pid=$!
   sleep 5
   import -window root "$OUT/setup-$2-${1%%_*}.png" 2>/dev/null

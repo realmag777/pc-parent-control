@@ -1,4 +1,4 @@
-//! Setup wizard for the parent (double-click `blocker.exe`). Three steps:
+//! Setup wizard for the parent (double-click `pc-parent-control.exe`). Three steps:
 //! connect (server + pairing code) -> child's account -> protections -> Install.
 //! When already installed it opens a menu: check, repair/update, pair again,
 //! uninstall. All real work is in `install.rs`; this is only the window.
@@ -48,9 +48,9 @@ const ID_M_UNINSTALL: i32 = 217;
 
 fn t(lang: Lang, key: &str) -> &'static str {
     match (lang, key) {
-        (Lang::Ru, "title") => "Родительский контроль — установка",
-        (Lang::Es, "title") => "Control parental — instalación",
-        (_, "title") => "Parental control — setup",
+        (Lang::Ru, "title") => "PC Parent Control — установка",
+        (Lang::Es, "title") => "PC Parent Control — instalación",
+        (_, "title") => "PC Parent Control — setup",
         (Lang::Ru, "p1") => "Шаг 1 из 3. Подключение к вашему серверу",
         (Lang::Es, "p1") => "Paso 1 de 3. Conexión con tu servidor",
         (_, "p1") => "Step 1 of 3. Connect to your server",
@@ -494,7 +494,7 @@ pub fn run(page: Option<&str>) -> i32 {
     let lang = detect();
     unsafe {
         let hinst = GetModuleHandleW(null());
-        let cls = wide("BlockerSetup");
+        let cls = wide("PCParentControlSetup");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             style: 0,

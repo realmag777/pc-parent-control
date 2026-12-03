@@ -1,17 +1,17 @@
-//! blocker — parental screen-time control agent.
+//! pc-parent-control — PC Parent Control, parental screen-time control agent.
 //!
-//!   blocker [setup]                     setup wizard (asks for administrator rights)
-//!   blocker install --server URL --code CODE [--child-sid SID | --create-child NAME | (everyone)]
+//!   pc-parent-control [setup]                     setup wizard (asks for administrator rights)
+//!   pc-parent-control install --server URL --code CODE [--child-sid SID | --create-child NAME | (everyone)]
 //!                   [--no-taskmgr] [--no-shortcuts] [--no-safemode] [--no-start]
-//!                   (child password from env BLOCKER_CHILD_PASSWORD)
-//!   blocker repair [--code CODE] | uninstall | verify | guardian
-//!   blocker service                     (started by the Service Control Manager)
-//!   blocker ui --pipe NAME              (started by the service in the child's session)
-//!   blocker ui --demo REASON [--opens HH:MM] [--message TEXT] [--status TEXT]
+//!                   (child password from env PCPC_CHILD_PASSWORD)
+//!   pc-parent-control repair [--code CODE] | uninstall | verify | guardian
+//!   pc-parent-control service                     (started by the Service Control Manager)
+//!   pc-parent-control ui --pipe NAME              (started by the service in the child's session)
+//!   pc-parent-control ui --demo REASON [--opens HH:MM] [--message TEXT] [--status TEXT]
 //!              [--warn MIN] [--no-code] [--exit-after SEC]   (visual check only)
-//!   blocker selftest [DIR]              (Windows building blocks, no side effects)
-//!   blocker sim --server URL --data DIR [--control ADDR] [--pair CODE] [--session]
-//!   blocker version
+//!   pc-parent-control selftest [DIR]              (Windows building blocks, no side effects)
+//!   pc-parent-control sim --server URL --data DIR [--control ADDR] [--pair CODE] [--session]
+//!   pc-parent-control version
 
 use std::path::PathBuf;
 
@@ -21,10 +21,10 @@ fn arg(args: &[String], name: &str) -> Option<String> {
 
 #[cfg(windows)]
 fn need_admin(cmd: &str, args: &[String]) -> Option<i32> {
-    use blocker::platform::windows as w;
+    use pcpc::platform::windows as w;
     // Test stands (Wine) only: skip our pre-check. Windows itself still refuses
     // every admin-only operation to a non-admin, so this grants nothing.
-    if w::is_elevated() || std::env::var("BLOCKER_ASSUME_ADMIN").as_deref() == Ok("1") {
+    if w::is_elevated() || std::env::var("PCPC_ASSUME_ADMIN").as_deref() == Ok("1") {
         return None;
     }
     if cmd.is_empty() || cmd == "setup" {
@@ -38,8 +38,8 @@ fn need_admin(cmd: &str, args: &[String]) -> Option<i32> {
 
 #[cfg(windows)]
 fn windows_command(cmd: &str, args: &[String]) -> Option<i32> {
-    use blocker::platform::windows::install::{self, Child, InstallRequest, Protections};
-    use blocker::platform::windows::{selftest, service, setup, ui};
+    use pcpc::platform::windows::install::{self, Child, InstallRequest, Protections};
+    use pcpc::platform::windows::{selftest, service, setup, ui};
     let flag = |n: &str| args.iter().any(|a| a == n);
     let print_step = |name: &str, ok: bool| println!("{} {name}", if ok { "ok  " } else { "FAIL" });
     if matches!(cmd, "" | "setup" | "install" | "uninstall" | "repair") {
@@ -49,7 +49,7 @@ fn windows_command(cmd: &str, args: &[String]) -> Option<i32> {
     }
     Some(match cmd {
         "" | "setup" => {
-            blocker::platform::windows::hide_own_console();
+            pcpc::platform::windows::hide_own_console();
             setup::run(arg(args, "--page").as_deref())
         }
         "install" => {
@@ -60,7 +60,7 @@ fn windows_command(cmd: &str, args: &[String]) -> Option<i32> {
             let child = if let Some(sid) = arg(args, "--child-sid") {
                 Child::Existing(sid)
             } else if let Some(name) = arg(args, "--create-child") {
-                Child::Create { name, password: std::env::var("BLOCKER_CHILD_PASSWORD").unwrap_or_default() }
+                Child::Create { name, password: std::env::var("PCPC_CHILD_PASSWORD").unwrap_or_default() }
             } else {
                 Child::Everyone
             };
@@ -84,7 +84,7 @@ fn windows_command(cmd: &str, args: &[String]) -> Option<i32> {
             }
         }
         "repair" => {
-            let Some(cfg) = blocker::platform::windows::LocalConfig::load() else {
+            let Some(cfg) = pcpc::platform::windows::LocalConfig::load() else {
                 eprintln!("not installed (no settings)");
                 return Some(1);
             };
@@ -119,7 +119,7 @@ fn windows_command(cmd: &str, args: &[String]) -> Option<i32> {
         "service" => service::run_dispatcher(),
         "selftest" => selftest::run(args.get(2).cloned()),
         "ui" => {
-            let demo = arg(args, "--demo").map(|reason| blocker::core::ipc::LockView {
+            let demo = arg(args, "--demo").map(|reason| pcpc::core::ipc::LockView {
                 reason,
                 clock: arg(args, "--clock").unwrap_or_else(|| "18:42".into()),
                 opens_at: arg(args, "--opens"),
@@ -151,7 +151,7 @@ fn main() {
     }
     let code = match cmd {
         "version" | "--version" => {
-            println!("blocker {}", blocker::core::agent::CLIENT_VERSION);
+            println!("pc-parent-control {}", pcpc::core::agent::CLIENT_VERSION);
             0
         }
         "sim" => {
@@ -159,7 +159,7 @@ fn main() {
                 eprintln!("sim: --server URL is required");
                 std::process::exit(2);
             };
-            blocker::platform::sim::run(blocker::platform::sim::SimArgs {
+            pcpc::platform::sim::run(pcpc::platform::sim::SimArgs {
                 server,
                 data: PathBuf::from(arg(&args, "--data").unwrap_or_else(|| "./sim-data".into())),
                 control: arg(&args, "--control").unwrap_or_else(|| "127.0.0.1:7070".into()),
@@ -168,7 +168,7 @@ fn main() {
             })
         }
         _ => {
-            eprintln!("usage: blocker <service|ui|selftest|sim|version> ...");
+            eprintln!("usage: pc-parent-control <service|ui|selftest|sim|version> ...");
             2
         }
     };

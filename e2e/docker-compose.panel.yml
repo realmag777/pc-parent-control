@@ -1,7 +1,7 @@
 # Manual/visual check of the panel: server on 127.0.0.1:8310 with live panel files,
 # plus a sim agent (control API on 127.0.0.1:7071) to play the child's PC.
 # Run: docker compose -f e2e/docker-compose.panel.yml up -d --build
-name: blocker-panel
+name: pcpc-panel
 services:
   server:
     build: ../server
@@ -17,6 +17,6 @@ services:
     build:
       context: ..
       dockerfile: e2e/agent.Dockerfile
-    command: ["blocker", "sim", "--server", "http://server:8300", "--data", "/agentdata", "--control", "0.0.0.0:7070", "--session"]
+    command: ["pc-parent-control", "sim", "--server", "http://server:8300", "--data", "/agentdata", "--control", "0.0.0.0:7070", "--session"]
     ports: ["127.0.0.1:7071:7070"]
     tmpfs: ["/agentdata"]

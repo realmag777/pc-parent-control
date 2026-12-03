@@ -18,15 +18,15 @@ jobs:
       - name: Unit tests
         working-directory: agent
         run: cargo test
-      - name: Build blocker.exe
+      - name: Build pc-parent-control.exe
         working-directory: agent
         env:
           CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: x86_64-w64-mingw32-gcc
         run: cargo build --release --target x86_64-pc-windows-gnu
       - uses: actions/upload-artifact@v4
         with:
-          name: blocker-exe
-          path: agent/target/x86_64-pc-windows-gnu/release/blocker.exe
+          name: pc-parent-control-exe
+          path: agent/target/x86_64-pc-windows-gnu/release/pc-parent-control.exe
 
   server:
     name: Server tests
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: docker build -t blocker-builder:dev -f tools/docker/builder.Dockerfile tools/docker
+      - run: docker build -t pcpc-builder:dev -f tools/docker/builder.Dockerfile tools/docker
       - run: docker compose -f e2e/docker-compose.yml up --build --abort-on-container-exit --exit-code-from runner
 
   windows-e2e:
@@ -61,11 +61,11 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@v4
         with:
-          name: blocker-exe
+          name: pc-parent-control-exe
           path: bin
       - name: Run
         shell: pwsh
-        run: ./e2e/windows-e2e.ps1 -Exe bin\blocker.exe
+        run: ./e2e/windows-e2e.ps1 -Exe bin\pc-parent-control.exe
       - uses: actions/upload-artifact@v4
         if: always()
         with:

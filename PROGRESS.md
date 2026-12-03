@@ -28,7 +28,7 @@ FIRST_PIPE_INSTANCE, PID check, UI checks SYSTEM owner, overlapped I/O), DPAPI s
 wall (per monitor, code field + duration, retry, shutdown with confirm, warning
 toast, key filter, topmost enforcer, taskbar hide/restore; ru/es/en).
 Debug builds only: Ctrl+Alt+Shift+End drops the wall (no backdoor in release).
-- Verified: cross-compiles cleanly; `blocker selftest` passes under Wine 10 in Docker
+- Verified: cross-compiles cleanly; `pc-parent-control selftest` passes under Wine 10 in Docker
   (`tools/wine/`: SDDL, DPAPI, secret store, pipe roundtrip with PID check, hosts,
   clock, language); wall screenshots in `docs/screens/` (rendered under Wine).
 - Real Windows (CI, phase G): SCM start/stop, launch into a real session, pipe, wall
@@ -44,7 +44,7 @@ grants reported to the server, code field on the wall, "Try again" button.
 
 ### Phase D — setup wizard, install/uninstall, guardian: DONE (tag `v2-d-setup`)
 - `install.rs`: pair first (wrong code = PC untouched), child account (existing by SID,
-  create a standard one with profile, or everyone), files to %ProgramFiles%\Blocker +
+  create a standard one with profile, or everyone), files to %ProgramFiles%\PC Parent Control +
   backup, data folder DACL (SY/BA full, users read), config + DPAPI key + guardian hash,
   service (auto start, restart 10/30/60 s, failure flag), SafeBoot keys, guardian task
   (schtasks XML, boot + 5 min, SYSTEM), child-hive policies (DisableTaskMgr,
@@ -60,7 +60,7 @@ grants reported to the server, code field on the wall, "Try again" button.
   install, the real exe running as a Windows service and heartbeating (device online),
   guardian repair -> parent alert, clean uninstall without a false alarm.
   Wine limits: no service recovery query; schtasks /Query always succeeds; not elevated
-  by default (`BLOCKER_ASSUME_ADMIN=1` skips only our pre-check on test stands).
+  by default (`PCPC_ASSUME_ADMIN=1` skips only our pre-check on test stands).
 - Bugs found by Wine: the stale-UI cleanup could kill the service itself (fixed: never
   our own PID); installer stops raised tamper alerts (fixed: planned-stop marker).
 
@@ -107,8 +107,8 @@ powershell.exe is a stub that reports success) -> phase G on real Windows.
   both); (2) Windows Server forbids blank passwords for new accounts (installer now
   explains refusals; CI passes a password); (3) removing a missing firewall rule was
   logged as a failure (fixed).
-- Release: `bash tools/release.sh` -> `out/deploy-blocker/deploy-<version>/` (+ .zip):
-  blocker.exe (+ sha256), server/ (compose, .env.example, Caddyfile.example), DEPLOY.md,
+- Release: `bash tools/release.sh` -> `out/deploy-pc-parent-control/deploy-<version>/` (+ .zip):
+  pc-parent-control.exe (+ sha256), server/ (compose, .env.example, Caddyfile.example), DEPLOY.md,
   README.md. Built 0.2.0 on 2026-12-03.
 - DEPLOY.md (English): VPS + Caddy HTTPS, first run, child's PC, MCP, limits, logs.
 
@@ -117,7 +117,8 @@ Public: https://github.com/realmag777/pc-parent-control (since 2026-12-03). Push
 commit and tag there (Ross's rule: keep it current). License MIT (Rostislav Sofronov).
 
 ### Open questions for Ross
-- Product name (all names are in `agent/src/brand.rs`; currently "Blocker").
+- None open. Product name decided 2026-12-03: **PC Parent Control** (all names in
+  `agent/src/brand.rs`; service `PCParentControl`, exe `pc-parent-control.exe`).
 
 ### Known gaps / notes
 - Old v1 container `pc-blocker-server` (exited) is still on Ross's Docker.

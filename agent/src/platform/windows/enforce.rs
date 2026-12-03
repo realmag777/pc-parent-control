@@ -13,11 +13,11 @@ use std::path::PathBuf;
 
 use super::{reg, session};
 use crate::brand;
+pub use crate::brand::FIREWALL_RULE;
 use crate::core::blocklist;
 use crate::core::protocol::Enforcement;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-pub const FIREWALL_RULE: &str = "Blocker: internet off for the child";
 const POL_EXPLORER: &str = r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer";
 
 /// (key under HKLM, value, type-and-data) of each browser's DoH switch.

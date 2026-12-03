@@ -1,4 +1,4 @@
-//! `blocker selftest [DIR]` — exercises the Windows-only building blocks that can
+//! `pc-parent-control selftest [DIR]` — exercises the Windows-only building blocks that can
 //! run without a real session or service (used under Wine in Docker, and on CI).
 //! Prints one line per check and exits non-zero on any failure.
 
@@ -21,7 +21,7 @@ const SDDLS: [&str; 5] = [
 ];
 
 pub fn run(dir: Option<String>) -> i32 {
-    let dir = std::path::PathBuf::from(dir.unwrap_or_else(|| std::env::temp_dir().join("blocker-selftest").to_string_lossy().into()));
+    let dir = std::path::PathBuf::from(dir.unwrap_or_else(|| std::env::temp_dir().join("pcpc-selftest").to_string_lossy().into()));
     let _ = std::fs::create_dir_all(&dir);
     let mut fails = 0;
     let mut check = |name: &str, r: Result<String, String>| match r {
@@ -35,8 +35,8 @@ pub fn run(dir: Option<String>) -> i32 {
     check("sddl", SDDLS.iter().try_for_each(|s| SecDesc::from_sddl(s).map(|_| ()).map_err(|e| format!("{s}: {e}"))).map(|_| String::new()));
 
     check("dpapi roundtrip", (|| {
-        let enc = dpapi::protect(b"secret-key", "Blocker-key-v1").map_err(|e| format!("protect {e}"))?;
-        let dec = dpapi::unprotect(&enc, "Blocker-key-v1").map_err(|e| format!("unprotect {e}"))?;
+        let enc = dpapi::protect(b"secret-key", "PCParentControl-key-v1").map_err(|e| format!("protect {e}"))?;
+        let dec = dpapi::unprotect(&enc, "PCParentControl-key-v1").map_err(|e| format!("unprotect {e}"))?;
         if dec != b"secret-key" {
             return Err("mismatch".into());
         }

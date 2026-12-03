@@ -498,7 +498,7 @@ fn planned_stop() -> Option<&'static str> {
     }
 }
 
-/// `blocker service --console [--seconds N]`: run the service body in a console.
+/// `pc-parent-control service --console [--seconds N]`: run the service body in a console.
 pub fn run_console(max_secs: Option<u64>) -> i32 {
     let log = Logger::new("agent.log");
     std::panic::set_hook(Box::new(|info| {
