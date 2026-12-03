@@ -1,0 +1,32 @@
+# End-to-end stand: server + sim agent + test runner. Nothing runs on the host.
+# Run: docker compose -f e2e/docker-compose.yml up --build --abort-on-container-exit --exit-code-from runner
+name: blocker-e2e
+services:
+  server:
+    build: ../server
+    environment:
+      - ADMIN_TOKEN=e2e-admin-token
+      - ADMIN_PASSWORD=e2e-password-123
+      - TIMEZONE=Europe/Madrid
+    tmpfs:
+      - /data:uid=1000,gid=1000
+  agent:
+    build:
+      context: ..
+      dockerfile: e2e/agent.Dockerfile
+    # The agent reaches the server through the runner's switchable proxy.
+    command: ["blocker", "sim", "--server", "http://runner:8399", "--data", "/agentdata", "--control", "0.0.0.0:7070", "--session"]
+    volumes:
+      - agentdata:/agentdata
+    restart: always
+  runner:
+    image: node:24-alpine
+    working_dir: /e2e
+    volumes:
+      - ./:/e2e:ro
+    environment:
+      - NODE_NO_WARNINGS=1
+    command: ["node", "run.mjs"]
+    depends_on: [server, agent]
+volumes:
+  agentdata:

@@ -1,8 +1,13 @@
 [package]
-name = "blocker-agent"
-version = "0.1.0"
+name = "blocker"
+version = "0.2.0"
 edition = "2021"
-description = "Parental control / screen-time agent for Windows (child's own PC, owner-installed)"
+description = "Parental screen-time control for Windows: agent, lock wall, installer"
+license = "MIT"
+
+[lib]
+name = "blocker"
+path = "src/lib.rs"
 
 [[bin]]
 name = "blocker"
@@ -11,33 +16,15 @@ path = "src/main.rs"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha1 = "0.10"
 sha2 = "0.10"
-# HTTP-only for the local Docker demo. This toolchain has no GNU assembler
-# (`as.exe`), so crates needing dlltool/raw-dylib import libs (chrono's `clock`,
-# native-tls/schannel) are avoided. Local time comes from winapi GetLocalTime;
-# production HTTPS is covered in DEPLOY.md.
-ureq = { version = "2", default-features = false, features = ["json"] }
-
-[dependencies.winapi]
-version = "0.3"
-features = [
-  "winuser",
-  "wingdi",
-  "windef",
-  "minwindef",
-  "libloaderapi",
-  "errhandlingapi",
-  "processthreadsapi",
-  "winbase",
-  "winnt",
-  "sysinfoapi",
-  "minwinbase",
-  "tlhelp32",
-  "handleapi",
-]
+hmac = "0.12"
+base64 = "0.22"
+getrandom = "0.2"
+ureq = { version = "2", default-features = false, features = ["tls"] }
 
 [profile.release]
-opt-level = "z"
+opt-level = "s"
 lto = true
 strip = true
-panic = "abort"
+codegen-units = 1

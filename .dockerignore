@@ -1,0 +1,5 @@
+quarantine
+**/target
+**/node_modules
+server/data
+.git

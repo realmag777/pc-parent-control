@@ -1,14 +1,18 @@
+# Production-style run. Put an HTTPS reverse proxy (Caddy/nginx) in front and set
+# TRUST_PROXY=1. Secrets come from the environment (.env next to this file).
 services:
   server:
     build: .
     image: parental-control-server:local
     container_name: pc-blocker-server
     ports:
-      - "8300:8300"
+      - "127.0.0.1:8300:8300"
     environment:
-      - PORT=8300
-      - ADMIN_TOKEN=${ADMIN_TOKEN:-admin-token}
-      - DATA_DIR=/app/data
+      - TIMEZONE=${TIMEZONE:-Europe/Madrid}
+      - TRUST_PROXY=${TRUST_PROXY:-0}
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-}
     volumes:
-      - ./data:/app/data
+      - pcdata:/data
     restart: unless-stopped
+volumes:
+  pcdata:
