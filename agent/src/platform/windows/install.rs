@@ -191,7 +191,12 @@ pub fn create_child(name: &str, password: &str) -> Result<String, String> {
         let mut perr = 0u32;
         let rc = NetUserAdd(null(), 1, &info as *const _ as *const u8, &mut perr);
         if rc != 0 && rc != 2224 {
-            return Err(format!("NetUserAdd failed: {rc}"));
+            return Err(match rc {
+                2245 => "Windows here requires a password for new accounts (password policy); enter one".into(),
+                2202 => "the account name is not valid".into(),
+                5 => "access denied (run setup as administrator)".into(),
+                _ => format!("Windows refused to create the account (error {rc})"),
+            });
         }
         let sid = account_sid(name.trim()).ok_or("cannot resolve the new account")?;
         // Members of "Users" (name localized; looked up from S-1-5-32-545).
@@ -479,7 +484,10 @@ pub fn install(req: &InstallRequest, step: &mut dyn FnMut(&str, bool)) -> Result
     let log = Logger::new("install.log");
     let mut run = |name: &str, r: Result<(), String>| -> Result<(), String> {
         log.line(&format!("{name}: {}", r.as_ref().map(|_| "ok".to_string()).unwrap_or_else(|e| e.clone())));
-        step(name, r.is_ok());
+        match &r {
+            Ok(()) => step(name, true),
+            Err(e) => step(&format!("{name}: {e}"), false),
+        }
         r.map_err(|e| format!("{name}: {e}"))
     };
 

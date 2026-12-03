@@ -38,7 +38,9 @@ $child = Api POST children @{ name = 'Kid' }
 # --- part 1: new child account, policies, firewall, guardian, uninstall ------------
 Write-Host '== part 1: install with a new child account =='
 $code = (Api POST pairing @{ child_id = $child.id; device_name = 'CI one' }).code
-& $Exe install --server http://127.0.0.1:8300 --code $code --create-child kidtest | Tee-Object "$out\install1.txt"
+# Windows Server (the CI image) refuses blank passwords for new accounts.
+$env:BLOCKER_CHILD_PASSWORD = 'Kid-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!a1'
+& $Exe install --server http://127.0.0.1:8300 --code $code --create-child kidtest *>&1 | Tee-Object "$out\install1.txt"
 Check 'install exit 0' ($LASTEXITCODE -eq 0)
 & $Exe verify | Tee-Object "$out\verify1.txt"
 Check 'verify exit 0 (service, recovery, guardian task, Safe Mode)' ($LASTEXITCODE -eq 0)
@@ -61,6 +63,7 @@ schtasks /Run /TN "Blocker Guardian" | Out-Null
 Check 'guardian restored the start type' (WaitFor { (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\BlockerAgent').Start -eq 2 } 90)
 Check 'guardian repair reached the parent' (WaitFor { (Api GET 'events?alerts=1').events | Where-Object { $_.type -eq 'tamper_guardian_repaired' } } 120)
 
+Get-ChildItem "$env:ProgramData\Blocker\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\part1-$($_.Name)" }
 & $Exe uninstall | Tee-Object "$out\uninstall1.txt"
 Check 'service removed' ($null -eq (Get-Service BlockerAgent -ErrorAction SilentlyContinue))
 Check 'program files removed' (-not (Test-Path "$env:ProgramFiles\Blocker"))
@@ -76,12 +79,16 @@ Check "child's hive restored on uninstall" ($null -eq $tm)
 # --- part 2: the wall in this machine's own session ---------------------------------
 Write-Host '== part 2: install for everyone, lock, screenshot the wall =='
 $code = (Api POST pairing @{ child_id = $child.id; device_name = 'CI two' }).code
-& $Exe install --server http://127.0.0.1:8300 --code $code --no-taskmgr --no-shortcuts | Tee-Object "$out\install2.txt"
+& $Exe install --server http://127.0.0.1:8300 --code $code --no-taskmgr --no-shortcuts *>&1 | Tee-Object "$out\install2.txt"
 Check 'install (everyone) exit 0' ($LASTEXITCODE -eq 0)
+Check 'lock wall process runs in the user session' (WaitFor { Get-Process blocker -ErrorAction SilentlyContinue | Where-Object SessionId -ne 0 } 30)
+# Keep the lock well under 60 s: after 60 s without a visible wall the service logs
+# the session off by design, and here that is the runner's own session.
 Api POST "children/$($child.id)/lock" @{ on = $true } | Out-Null
-$locked = WaitFor { ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 60
+$locked = WaitFor { ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 30
 Check 'PC reports locked' $locked
-Start-Sleep 5
+Start-Sleep 4
+Check 'lock wall connected to the service' (-not (Select-String -Path "$env:ProgramData\Blocker\agent.log" -Pattern 'lock wall exited|did not connect' -Quiet))
 try {
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
@@ -91,9 +98,10 @@ try {
   $bmp.Save("$out\wall-real-windows.png")
   Write-Host "  screenshot saved"
 } catch { Write-Host "  (no screenshot: $_)" }
-Get-Process blocker -ErrorAction SilentlyContinue | Format-Table Id, SessionId, ProcessName | Out-String | Write-Host
+Get-Process blocker -ErrorAction SilentlyContinue | Format-Table Id, SessionId, ProcessName | Out-String | Add-Content "$out\processes.txt"
 Api POST "children/$($child.id)/lock" @{ on = $false } | Out-Null
-Check 'PC reports unlocked' (WaitFor { -not ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 60)
+Check 'PC reports unlocked' (WaitFor { -not ((Api GET status).children[0].devices | Where-Object name -eq 'CI two').locked } 30)
+Get-ChildItem "$env:ProgramData\Blocker\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$out\part2-$($_.Name)" }
 & $Exe uninstall | Out-Null
 
 Copy-Item "$env:ProgramData\Blocker\*.log" $out -ErrorAction SilentlyContinue

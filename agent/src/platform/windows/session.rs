@@ -100,6 +100,12 @@ impl Spawned {
     pub fn running(&self) -> bool {
         unsafe { WaitForSingleObject(self.process.0, 0) != WAIT_OBJECT_0 }
     }
+
+    pub fn exit_code(&self) -> Option<u32> {
+        let mut code = 0u32;
+        let ok = unsafe { windows_sys::Win32::System::Threading::GetExitCodeProcess(self.process.0, &mut code) };
+        (ok != 0).then_some(code)
+    }
 }
 
 /// Start `exe args…` in `session` as the signed-in user, on WinSta0\Default.

@@ -223,7 +223,10 @@ pub struct PipeClient {
     pub closed: Arc<AtomicBool>,
 }
 
-/// Is the object behind `h` owned by LocalSystem?
+/// Was the object behind `h` created by the service? A LocalSystem process gets
+/// BUILTIN\Administrators as the default owner of new objects (found on a real
+/// Windows CI run: the wall refused every pipe when only S-1-5-18 was accepted).
+/// A standard user can create neither owner, so both keep squatters out.
 fn owned_by_system(h: HANDLE) -> bool {
     unsafe {
         let mut owner = null_mut();
@@ -234,7 +237,7 @@ fn owned_by_system(h: HANDLE) -> bool {
         }
         let s = sid_to_string(owner);
         windows_sys::Win32::Foundation::LocalFree(sd as _);
-        s.as_deref() == Some("S-1-5-18")
+        matches!(s.as_deref(), Some("S-1-5-18") | Some("S-1-5-32-544"))
     }
 }
 

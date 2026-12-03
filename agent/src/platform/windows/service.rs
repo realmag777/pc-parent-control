@@ -150,6 +150,8 @@ impl WinPlatform {
                 if self.ui_expected {
                     self.pending_exits.push(now);
                 }
+                // 3 = could not connect to the pipe (see ui::run).
+                self.log.line(&format!("lock wall exited, code {:?}", ui.exit_code()));
                 self.ui = None;
                 self.was_connected = false;
             }
