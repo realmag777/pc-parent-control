@@ -4,5 +4,6 @@
 //! `platform` adapts it to Windows (service, lock wall, DPAPI, enforcement) or to
 //! the `sim` stand-in used by the Docker end-to-end tests.
 
+pub mod brand;
 pub mod core;
 pub mod platform;

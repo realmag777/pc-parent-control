@@ -325,6 +325,15 @@ impl<P: Platform, T: Transport> Agent<P, T> {
         }
     }
 
+    /// Tell the server we are stopping on purpose (service stop or shutdown), so a
+    /// restart is not reported as tampering. Best effort.
+    pub fn goodbye(&mut self, reason: &str) {
+        let Some(key) = self.key.clone() else { return };
+        let body = serde_json::to_vec(&serde_json::json!({ "instance_id": self.instance_id, "reason": reason }))
+            .expect("serializable");
+        let _ = self.signed_post("/v1/goodbye", &body, &key);
+    }
+
     pub fn save_now(&mut self) {
         if let Ok(b) = serde_json::to_vec(&self.saved) {
             self.p.save(STORE_STATE, &b);
