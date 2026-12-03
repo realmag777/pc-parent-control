@@ -82,7 +82,8 @@ pub fn disallow_run(child_sid: &str, apps: &[String]) {
 pub fn firewall_block(child_sid: &str, on: bool) -> Result<(), String> {
     let remove = format!("Remove-NetFirewallRule -DisplayName '{FIREWALL_RULE}' -ErrorAction SilentlyContinue");
     if !on {
-        return powershell(&remove);
+        // A missing rule is not an error (PowerShell would still exit 1 for it).
+        return powershell(&format!("{remove}; exit 0"));
     }
     // SID strings only contain [S0-9-]; anything else is refused.
     if !child_sid.chars().all(|c| c == 'S' || c == '-' || c.is_ascii_digit()) {

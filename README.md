@@ -32,7 +32,12 @@ phone-friendly web panel or through an **AI agent over MCP**.
 
 ## Screenshots
 
-Lock screen (rendered under Wine in Docker; real Windows adds nothing but window chrome):
+The lock screen on real Windows (taken by the CI on a GitHub `windows-latest` machine,
+locked from the panel API):
+
+![](docs/screens/wall-real-windows.png)
+
+More states (rendered under Wine in Docker):
 
 | Outside allowed hours, parent's message | Daily limit used up | No server, retry button |
 |---|---|---|

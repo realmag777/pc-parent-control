@@ -31,8 +31,9 @@ Debug builds only: Ctrl+Alt+Shift+End drops the wall (no backdoor in release).
 - Verified: cross-compiles cleanly; `blocker selftest` passes under Wine 10 in Docker
   (`tools/wine/`: SDDL, DPAPI, secret store, pipe roundtrip with PID check, hosts,
   clock, language); wall screenshots in `docs/screens/` (rendered under Wine).
-- NOT yet verified on real Windows: SCM start/stop, WTSQueryUserToken/CreateProcessAsUser
-  into a real session, kill loop/logoff, keyboard hook, taskbar. -> phase G (CI runner).
+- Real Windows (CI, phase G): SCM start/stop, launch into a real session, pipe, wall
+  rendering, taskbar hiding — verified. Still not exercised: the kill loop -> logoff and
+  the keyboard filter (logging the CI runner's session off would kill the job).
 - Wine found two real bugs: Rust std needs `bcryptprimitives.dll` (Wine >= 9, Windows
   10+ fine); secret files gave Administrators read only, so the installer could not
   replace a key on re-pairing (now SY+BA full, users none).
@@ -97,9 +98,15 @@ powershell.exe is a stub that reports success) -> phase G on real Windows.
   account (verify, hive policies via reg load, firewall rule for the child's SID,
   guardian repair + alert, clean uninstall), then install for everyone, lock from the
   API, screenshot of the real wall, unlock, uninstall. Script parses (pwsh parser).
-- **Not run yet: needs a GitHub repository** (Ross creates it; then `git push` and
-  read the Actions run). This is the first real-Windows check of: SCM, the wall in a
-  real session, keyboard hook, firewall rule, hive load of a never-signed-in profile.
+- **Green on real Windows since run 47107058352 (2026-12-03): 19/19 checks.** Raw logs
+  need a GitHub login, so the job publishes results.txt (all checks + log tails) and
+  the wall screenshot to the public `ci-results` branch — read them at
+  `raw.githubusercontent.com/realmag777/pc-parent-control/ci-results/results.txt`.
+- Bugs only real Windows showed: (1) the wall refused the pipe — a LocalSystem
+  process's objects are owned by BUILTIN\Administrators, not SYSTEM (fixed: accept
+  both); (2) Windows Server forbids blank passwords for new accounts (installer now
+  explains refusals; CI passes a password); (3) removing a missing firewall rule was
+  logged as a failure (fixed).
 - Release: `bash tools/release.sh` -> `out/deploy-blocker/deploy-<version>/` (+ .zip):
   blocker.exe (+ sha256), server/ (compose, .env.example, Caddyfile.example), DEPLOY.md,
   README.md. Built 0.2.0 on 2026-12-03.
